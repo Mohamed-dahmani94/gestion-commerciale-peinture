@@ -1,7 +1,8 @@
 <?php
 
 return [
-    // Informations imprimées sur les BL, étiquettes et factures (à remplir dans .env)
+    // Valeurs initiales des informations société : ensuite, l'administrateur les modifie
+    // dans l'application (page Entreprise), qui fait foi.
     'societe' => [
         'nom' => env('SOCIETE_NOM', env('APP_NAME', 'Gestion Peinture')),
         'activite' => env('SOCIETE_ACTIVITE', 'Conditionnement et vente de peintures'),

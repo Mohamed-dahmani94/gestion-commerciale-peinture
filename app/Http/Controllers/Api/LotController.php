@@ -68,7 +68,7 @@ class LotController extends Controller
 
         return $r + [
             'code' => $lot->codeEtiquette(),
-            'societe' => config('gestion.societe.nom'),
+            'societe' => \App\Services\Societe::get(),
             'nb_etiquettes' => $lot->type === Lot::INTERNE ? (int) $lot->quantite_initiale : 1,
         ];
     }

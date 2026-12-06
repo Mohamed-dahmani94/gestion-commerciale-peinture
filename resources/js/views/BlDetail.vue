@@ -10,16 +10,7 @@
         <!-- Document imprimable -->
         <div class="card print:shadow-none print:ring-0" :dir="langueDoc === 'ar' ? 'rtl' : 'ltr'">
             <div class="flex flex-wrap justify-between gap-3 border-b pb-3">
-                <div class="text-sm">
-                    <div class="text-lg font-bold">{{ bl.societe.nom }}</div>
-                    <div>{{ bl.societe.activite }}</div>
-                    <div>{{ bl.societe.adresse }}</div>
-                    <div>{{ bl.societe.telephone }}</div>
-                    <div class="text-xs">
-                        <span v-if="bl.societe.rc">RC {{ bl.societe.rc }} · </span><span v-if="bl.societe.nif">NIF {{ bl.societe.nif }} · </span>
-                        <span v-if="bl.societe.nis">NIS {{ bl.societe.nis }} · </span><span v-if="bl.societe.ai">AI {{ bl.societe.ai }}</span>
-                    </div>
-                </div>
+                <EnteteSociete :langue="langueDoc" />
                 <div class="text-end">
                     <div class="text-xl font-bold">{{ d('BON DE LIVRAISON', 'وصل تسليم') }}</div>
                     <div class="text-lg font-semibold">{{ bl.numero }}</div>
@@ -53,6 +44,7 @@
                     <div v-if="bl.statut === 'livre'" class="text-xs text-emerald-700">✓ {{ d('Livré le', 'سُلّم في') }} {{ new Date(bl.livre_le).toLocaleString('fr-FR') }}</div>
                 </div>
             </div>
+            <PiedSociete />
         </div>
         <div class="no-print text-sm">
             {{ t('Langue') }} :
@@ -81,6 +73,9 @@ import { etat, operation } from '../offline';
 import Message from '../components/Message.vue';
 import SignaturePad from '../components/SignaturePad.vue';
 import StatutBadge from '../components/StatutBadge.vue';
+import EnteteSociete from '../components/EnteteSociete.vue';
+import PiedSociete from '../components/PiedSociete.vue';
+import { majSociete } from '../societe';
 
 const props = defineProps({ id: [String, Number] });
 const bl = ref(null);
@@ -96,7 +91,10 @@ const totalKg = computed(() => bl.value.lignes.reduce((s, l) => s + l.quantite *
 const peutLivrer = computed(() => bl.value?.statut === 'prepare' && (aRole('ouvrier') || (auth.user.role === 'livreur' && bl.value.livreur_id === auth.user.id)));
 
 async function charger() {
-    try { bl.value = await get(`bons-livraison/${props.id}`); } catch (e) { erreur.value = e.message; }
+    try {
+        bl.value = await get(`bons-livraison/${props.id}`);
+        majSociete(bl.value.societe);
+    } catch (e) { erreur.value = e.message; }
 }
 onMounted(charger);
 

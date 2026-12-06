@@ -46,6 +46,7 @@ export async function telecharger() {
     const d = await get('sync/pull');
     await db.cache.put({ cle: 'pull', valeur: d });
     etat.donnees = d;
+    if (d.societe) localStorage.setItem('societe', JSON.stringify(d.societe));
     etat.derniereMaj = d.genere_le;
     localStorage.setItem('derniereMaj', d.genere_le);
     return d;

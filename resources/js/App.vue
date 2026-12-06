@@ -57,6 +57,7 @@ const MENU = [
     { to: '/retours', icone: '↩️', label: 'Retours', roles: ['ouvrier', 'commercial', 'livreur'] },
     { to: '/clients', icone: '👥', label: 'Clients', roles: ['commercial', 'livreur'] },
     { to: '/encaissement', icone: '💵', label: 'Encaissement', roles: ['commercial', 'livreur'] },
+    { to: '/entreprise', icone: '🏢', label: 'Entreprise', roles: [] },
     { to: '/parametres', icone: '⚙️', label: 'Paramètres', roles: [] },
     { to: '/utilisateurs', icone: '🔑', label: 'Utilisateurs', roles: [] },
 ];

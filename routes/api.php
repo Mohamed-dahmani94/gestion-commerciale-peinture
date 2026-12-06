@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\LotController;
 use App\Http\Controllers\Api\ProductionController;
 use App\Http\Controllers\Api\ReferentielController;
 use App\Http\Controllers\Api\RetourController;
+use App\Http\Controllers\Api\SocieteController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\UserController;
@@ -25,7 +26,9 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
 
     // Référentiel : lecture pour tous, écriture admin
     Route::get('ref/{ressource}', [ReferentielController::class, 'index']);
+    Route::get('societe', [SocieteController::class, 'show']);
     Route::middleware('role')->group(function () {
+        Route::put('societe', [SocieteController::class, 'update']);
         Route::post('ref/{ressource}', [ReferentielController::class, 'store']);
         Route::put('ref/{ressource}/{id}', [ReferentielController::class, 'update']);
         Route::put('formats/{format}/nomenclature', [ReferentielController::class, 'nomenclature']);

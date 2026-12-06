@@ -74,7 +74,7 @@ const ACTIONS = {
         { to: '/scan', icone: '📷', label: 'Scanner' },
     ],
 };
-ACTIONS.admin = [...ACTIONS.ouvrier, { to: '/commandes/nouvelle', icone: '🧾', label: 'Nouvelle commande' }, { to: '/encaissement', icone: '💵', label: 'Encaissement' }, { to: '/parametres', icone: '⚙️', label: 'Paramètres' }, { to: '/utilisateurs', icone: '🔑', label: 'Utilisateurs' }];
+ACTIONS.admin = [...ACTIONS.ouvrier, { to: '/commandes/nouvelle', icone: '🧾', label: 'Nouvelle commande' }, { to: '/encaissement', icone: '💵', label: 'Encaissement' }, { to: '/entreprise', icone: '🏢', label: 'Entreprise' }, { to: '/parametres', icone: '⚙️', label: 'Paramètres' }, { to: '/utilisateurs', icone: '🔑', label: 'Utilisateurs' }];
 const actions = computed(() => ACTIONS[auth.user?.role] ?? []);
 
 onMounted(async () => {

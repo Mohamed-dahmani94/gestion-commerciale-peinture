@@ -24,7 +24,7 @@
             <div v-for="i in nb" :key="i" class="etiquette" :class="modele">
                 <div class="qr"><img :src="qr" alt="QR" /></div>
                 <div class="infos">
-                    <div class="societe">{{ e.societe }}</div>
+                    <div class="societe"><img v-if="e.societe.logo" :src="e.societe.logo" alt="" class="logo" /><span>{{ langue === 'ar' ? (e.societe.nom_ar || e.societe.nom) : e.societe.nom }}</span><span v-if="e.societe.telephone" dir="ltr"> · {{ e.societe.telephone }}</span></div>
                     <div class="produit">
                         <span class="pastille" :style="{ background: e.couleur_hex || '#fff' }"></span>
                         <span v-if="langue !== 'ar'">{{ e.produit }} — {{ e.couleur }}</span>
@@ -86,7 +86,8 @@ function imprimer() {
 .qr img { width: 30mm; height: 30mm; }
 .a4 .qr img { width: 24mm; height: 24mm; }
 .infos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.6mm; font-size: 3mm; }
-.societe { font-size: 2.6mm; color: #333; }
+.societe { font-size: 2.6mm; color: #333; display: flex; align-items: center; gap: 1mm; }
+.logo { max-height: 5mm; max-width: 18mm; object-fit: contain; }
 .produit { font-weight: 700; font-size: 3.6mm; line-height: 1.15; }
 .pastille { display: inline-block; width: 3mm; height: 3mm; border: 0.2mm solid #000; vertical-align: middle; margin-inline-end: 1mm; }
 .poids { font-size: 7mm; font-weight: 800; line-height: 1; }

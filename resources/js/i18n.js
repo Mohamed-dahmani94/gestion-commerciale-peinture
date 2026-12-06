@@ -48,6 +48,10 @@ const ar = {
     'Format libre : poids': 'حجم حر: الوزن', 'Prise (kg)': 'الكمية المأخوذة (كغ)', 'Total pris': 'مجموع المأخوذ',
     'Total conditionné': 'مجموع المعبأ', 'Rechercher un lot': 'البحث عن لوط', 'Exporter (CSV)': 'تصدير (CSV)',
     'Bloquer ce lot et tous les lots issus de lui': 'حظر هذا اللوط وكل اللوطات المصنوعة منه',
+    'Entreprise': 'المؤسسة', 'Logo': 'الشعار', 'Aucun logo': 'لا يوجد شعار', 'Activité': 'النشاط',
+    'Pied de page des documents': 'تذييل الوثائق', 'Aperçu': 'معاينة', 'Image illisible.': 'الصورة غير صالحة.',
+    'L\'image est réduite automatiquement.': 'يتم تصغير الصورة تلقائيا.',
+    'Ces informations et le logo apparaissent sur tous les documents imprimés : bons de livraison, factures, étiquettes.': 'هذه المعلومات والشعار تظهر في كل الوثائق المطبوعة: وصولات التسليم، الفواتير، الملصقات.',
 };
 
 export const i18n = reactive({ locale: localStorage.getItem('locale') || 'fr' });
