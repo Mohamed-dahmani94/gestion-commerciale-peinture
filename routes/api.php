@@ -1,8 +1,104 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\LotController;
+use App\Http\Controllers\Api\ProductionController;
+use App\Http\Controllers\Api\ReferentielController;
+use App\Http\Controllers\Api\RetourController;
+use App\Http\Controllers\Api\StockController;
+use App\Http\Controllers\Api\SyncController;
+use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\VenteController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+/*
+ * Rôles : admin (tout), commercial, ouvrier, livreur.
+ * 'role:x,y' laisse passer x, y et toujours l'admin.
+ */
+
+Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+
+Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(function () {
+    Route::get('me', [AuthController::class, 'me']);
+    Route::post('logout', [AuthController::class, 'logout']);
+
+    // Référentiel : lecture pour tous, écriture admin
+    Route::get('ref/{ressource}', [ReferentielController::class, 'index']);
+    Route::middleware('role')->group(function () {
+        Route::post('ref/{ressource}', [ReferentielController::class, 'store']);
+        Route::put('ref/{ressource}/{id}', [ReferentielController::class, 'update']);
+        Route::put('formats/{format}/nomenclature', [ReferentielController::class, 'nomenclature']);
+
+        Route::get('utilisateurs', [UserController::class, 'index']);
+        Route::post('utilisateurs', [UserController::class, 'store']);
+        Route::put('utilisateurs/{user}', [UserController::class, 'update']);
+        Route::put('clients/{client}', [ClientController::class, 'update']);
+        Route::put('clients/{client}/tarifs', [ClientController::class, 'tarifs']);
+
+        Route::post('commandes/{commande}/valider', [VenteController::class, 'validerCommandeAdmin']);
+        Route::post('lots/{lot}/debloquer', [LotController::class, 'debloquer']);
+        Route::post('stock/inventaire', [StockController::class, 'inventaire']);
+    });
+    Route::get('utilisateurs/role/{role}', [UserController::class, 'parRole']);
+
+    // Clients
+    Route::get('clients', [ClientController::class, 'index']);
+    Route::post('clients', [ClientController::class, 'store'])->middleware('role:commercial');
+    Route::get('clients/{client}', [ClientController::class, 'show']);
+    Route::get('clients/{client}/compte', [ClientController::class, 'compte']);
+
+    // Usine : réception, conditionnement, stock, lots
+    Route::middleware('role:ouvrier')->group(function () {
+        Route::get('receptions', [ProductionController::class, 'receptions']);
+        Route::get('receptions/{reception}', [ProductionController::class, 'reception']);
+        Route::post('receptions', [ProductionController::class, 'creerReception']);
+        Route::get('conditionnements', [ProductionController::class, 'conditionnements']);
+        Route::get('conditionnements/{conditionnement}', [ProductionController::class, 'conditionnement']);
+        Route::post('conditionnements', [ProductionController::class, 'conditionner']);
+
+        Route::get('stock', [StockController::class, 'index']);
+        Route::get('stock/alertes', [StockController::class, 'alertes']);
+        Route::get('stock/mouvements', [StockController::class, 'mouvements']);
+        Route::post('stock/transferts', [StockController::class, 'transfert']);
+        Route::get('stock/suggestions', [StockController::class, 'suggestions']);
+
+        Route::post('commandes/{commande}/preparer', [VenteController::class, 'preparer']);
+        Route::post('bons-livraison/{bl}/annuler', [VenteController::class, 'annulerBl']);
+
+        Route::post('retours/{retour}/receptionner', [RetourController::class, 'receptionner']);
+        Route::post('retour-lignes/{ligne}/decision', [RetourController::class, 'decider']);
+
+        Route::get('lots/{lot}/etiquette', [LotController::class, 'etiquette']);
+    });
+    Route::get('stock/synthese', [StockController::class, 'synthese'])->middleware('role:commercial,ouvrier');
+
+    // Lots et traçabilité (consultation pour tous, blocage : admin et ouvrier)
+    Route::get('lots', [LotController::class, 'index']);
+    Route::get('lots/scan/{code}', [LotController::class, 'scan'])->where('code', '.*');
+    Route::get('lots/{lot}', [LotController::class, 'show']);
+    Route::get('lots/{lot}/aval', [LotController::class, 'aval'])->middleware('role:ouvrier');
+    Route::get('lots/{lot}/amont', [LotController::class, 'amont']);
+    Route::post('lots/{lot}/bloquer', [LotController::class, 'bloquer'])->middleware('role:ouvrier');
+
+    // Ventes
+    Route::get('commandes', [VenteController::class, 'commandes'])->middleware('role:commercial,ouvrier');
+    Route::get('commandes/{commande}', [VenteController::class, 'commande'])->middleware('role:commercial,ouvrier');
+    Route::post('commandes', [VenteController::class, 'creerCommande'])->middleware('role:commercial');
+    Route::post('commandes/{commande}/annuler', [VenteController::class, 'annulerCommande'])->middleware('role:commercial');
+
+    Route::get('bons-livraison', [VenteController::class, 'bonsLivraison']);
+    Route::get('bons-livraison/{bl}', [VenteController::class, 'bonLivraison']);
+    Route::post('bons-livraison/{bl}/livrer', [VenteController::class, 'livrer'])->middleware('role:ouvrier,livreur');
+
+    // Retours et règlements (admin, commercial, livreur)
+    Route::get('retours', [RetourController::class, 'index']);
+    Route::get('retours/{retour}', [RetourController::class, 'show']);
+    Route::post('retours', [RetourController::class, 'declarer'])->middleware('role:commercial,livreur');
+    Route::get('reglements', [RetourController::class, 'reglements'])->middleware('role:commercial,livreur');
+    Route::post('reglements', [RetourController::class, 'encaisser'])->middleware('role:commercial,livreur');
+
+    // Hors-ligne
+    Route::get('sync/pull', [SyncController::class, 'pull']);
+    Route::post('sync/push', [SyncController::class, 'push']);
+});

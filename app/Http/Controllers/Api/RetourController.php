@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Reglement;
+use App\Models\Retour;
+use App\Models\RetourLigne;
+use App\Models\User;
+use App\Services\ReglementService;
+use App\Services\RetourService;
+use Illuminate\Http\Request;
+
+/** Retours clients et règlements. */
+class RetourController extends Controller
+{
+    public static function reglesRetour(): array
+    {
+        return [
+            'uuid' => 'nullable|uuid',
+            'client_id' => 'required|exists:clients,id',
+            'bon_livraison_id' => 'nullable|exists:bons_livraison,id',
+            'date' => 'nullable|date',
+            'motif' => 'nullable|string',
+            'saisie_hors_ligne' => 'boolean',
+            'lignes' => 'required|array|min:1',
+            'lignes.*.lot_id' => 'required|exists:lots,id',
+            'lignes.*.quantite' => 'required|integer|min:1',
+            'lignes.*.bl_ligne_id' => 'nullable|exists:bl_lignes,id',
+        ];
+    }
+
+    public static function reglesReglement(): array
+    {
+        return [
+            'uuid' => 'nullable|uuid',
+            'client_id' => 'required|exists:clients,id',
+            'date' => 'nullable|date',
+            'mode' => 'required|in:especes,cheque,virement',
+            'montant' => 'required|numeric|gt:0',
+            'cheque_numero' => 'nullable|string|max:40',
+            'cheque_banque' => 'nullable|string|max:60',
+            'cheque_echeance' => 'nullable|date',
+            'notes' => 'nullable|string',
+            'saisie_hors_ligne' => 'boolean',
+        ];
+    }
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        return Retour::with('client:id,code,nom', 'lignes.lot:id,numero')
+            ->when($user->role !== User::ADMIN && $user->role !== User::OUVRIER, fn ($q) => $q->where('user_id', $user->id))
+            ->when($request->statut, fn ($q, $v) => $q->whereIn('statut', explode(',', $v)))
+            ->latest('date')->latest('id')->paginate(50);
+    }
+
+    public function show(Retour $retour)
+    {
+        return $retour->load('client', 'lignes.lot.article.produit', 'lignes.lot.article.couleur', 'lignes.lot.format');
+    }
+
+    public function declarer(Request $request, RetourService $svc)
+    {
+        $data = $request->validate(self::reglesRetour());
+        ClientController::visibles($request->user())->findOrFail($data['client_id']);
+
+        return response()->json($svc->declarer($data, $request->user()), 201);
+    }
+
+    public function receptionner(Request $request, Retour $retour, RetourService $svc)
+    {
+        $d = $request->validate([
+            'emplacement_id' => 'required|exists:emplacements,id',
+            'mode' => 'nullable|in:avoir,especes',
+        ]);
+
+        return $svc->receptionner($retour, $d['emplacement_id'], $request->user(), $d['mode'] ?? null);
+    }
+
+    public function decider(Request $request, RetourLigne $ligne, RetourService $svc)
+    {
+        $d = $request->validate([
+            'decision' => 'required|in:remis_en_stock,rebut',
+            'emplacement_id' => 'nullable|required_if:decision,remis_en_stock|exists:emplacements,id',
+        ]);
+
+        return $svc->decider($ligne, $d['decision'], $request->user(), $d['emplacement_id'] ?? null);
+    }
+
+    public function reglements(Request $request)
+    {
+        $user = $request->user();
+
+        return Reglement::with('client:id,code,nom', 'user:id,name')
+            ->whereIn('client_id', ClientController::visibles($user)->select('id'))
+            ->when($user->role === User::LIVREUR, fn ($q) => $q->where('user_id', $user->id))
+            ->when($request->client_id, fn ($q, $v) => $q->where('client_id', $v))
+            ->latest('date')->latest('id')->paginate(50);
+    }
+
+    public function encaisser(Request $request, ReglementService $svc)
+    {
+        $data = $request->validate(self::reglesReglement());
+        ClientController::visibles($request->user())->findOrFail($data['client_id']);
+
+        return response()->json($svc->encaisser($data, $request->user()), 201);
+    }
+}

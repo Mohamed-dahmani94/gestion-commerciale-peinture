@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Exceptions\RegleMetier;
+use App\Http\Controllers\Controller;
+use App\Models\Lot;
+use App\Models\Mouvement;
+use App\Services\Journal;
+use App\Services\LivraisonService;
+use App\Services\StockService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class StockController extends Controller
+{
+    /** Stock détaillé : lot x emplacement (type=interne|fournisseur) ou emballages (type=composant). */
+    public function index(Request $request)
+    {
+        $type = $request->input('type', 'interne');
+
+        if ($type === 'composant') {
+            return DB::table('stocks')
+                ->join('composants as c', 'c.id', '=', 'stocks.composant_id')
+                ->join('emplacements as e', 'e.id', '=', 'stocks.emplacement_id')
+                ->join('depots as d', 'd.id', '=', 'e.depot_id')
+                ->when($request->depot_id, fn ($q, $v) => $q->where('d.id', $v))
+                ->where('stocks.quantite', '!=', 0)
+                ->orderBy('c.nom')
+                ->get(['c.id as composant_id', 'c.code', 'c.nom', 'c.seuil_alerte', 'd.code as depot', 'e.code as emplacement', 'e.id as emplacement_id', 'stocks.quantite']);
+        }
+
+        return DB::table('stocks')
+            ->join('lots as l', 'l.id', '=', 'stocks.lot_id')
+            ->join('articles as a', 'a.id', '=', 'l.article_id')
+            ->join('produits as p', 'p.id', '=', 'a.produit_id')
+            ->join('couleurs as co', 'co.id', '=', 'a.couleur_id')
+            ->leftJoin('formats as f', 'f.id', '=', 'l.format_id')
+            ->join('emplacements as e', 'e.id', '=', 'stocks.emplacement_id')
+            ->join('depots as d', 'd.id', '=', 'e.depot_id')
+            ->where('l.type', $type)
+            ->where('stocks.quantite', '>', 0)
+            ->when($request->article_id, fn ($q, $v) => $q->where('a.id', $v))
+            ->when($request->depot_id, fn ($q, $v) => $q->where('d.id', $v))
+            ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->where('l.numero', 'like', "%{$t}%")->orWhere('p.nom_fr', 'like', "%{$t}%")->orWhere('co.nom_fr', 'like', "%{$t}%")->orWhere('l.numero_lot_fournisseur', 'like', "%{$t}%")))
+            ->orderBy('p.nom_fr')->orderBy('co.nom_fr')->orderBy('f.ordre')->orderBy('l.dlu')
+            ->get([
+                'l.id as lot_id', 'l.numero as lot', 'l.numero_lot_fournisseur', 'l.statut', 'l.dlu', 'l.poids_unitaire_kg',
+                'a.id as article_id', 'p.nom_fr as produit', 'p.nom_ar as produit_ar', 'co.nom_fr as couleur', 'co.nom_ar as couleur_ar', 'co.hex',
+                'f.id as format_id', 'f.libelle as format', 'd.code as depot', 'e.id as emplacement_id', 'e.code as emplacement', 'e.type as type_emplacement',
+                'stocks.quantite',
+            ]);
+    }
+
+    /** Synthèse par article et format (bidons disponibles hors quarantaine et lots bloqués). */
+    public function synthese(Request $request)
+    {
+        return DB::table('stocks')
+            ->join('lots as l', 'l.id', '=', 'stocks.lot_id')
+            ->join('articles as a', 'a.id', '=', 'l.article_id')
+            ->join('produits as p', 'p.id', '=', 'a.produit_id')
+            ->join('couleurs as co', 'co.id', '=', 'a.couleur_id')
+            ->join('formats as f', 'f.id', '=', 'l.format_id')
+            ->join('emplacements as e', 'e.id', '=', 'stocks.emplacement_id')
+            ->where('l.type', Lot::INTERNE)->where('l.statut', Lot::DISPONIBLE)->where('e.type', 'stockage')
+            ->groupBy('a.id', 'f.id', 'p.nom_fr', 'p.nom_ar', 'co.nom_fr', 'co.nom_ar', 'co.hex', 'f.libelle', 'f.ordre')
+            ->orderBy('p.nom_fr')->orderBy('co.nom_fr')->orderBy('f.ordre')
+            ->selectRaw('a.id as article_id, f.id as format_id, p.nom_fr as produit, p.nom_ar as produit_ar, co.nom_fr as couleur, co.nom_ar as couleur_ar, co.hex, f.libelle as format, sum(stocks.quantite) as quantite')
+            ->get();
+    }
+
+    /** Alertes : stock vrac sous le seuil, emballages sous le seuil, DLU proche, lots bloqués avec stock. */
+    public function alertes()
+    {
+        $jours = (int) config('gestion.alerte_dlu_jours');
+
+        $vrac = DB::table('articles as a')
+            ->join('produits as p', 'p.id', '=', 'a.produit_id')
+            ->join('couleurs as co', 'co.id', '=', 'a.couleur_id')
+            ->leftJoin('lots as l', fn ($j) => $j->on('l.article_id', '=', 'a.id')->where('l.type', Lot::FOURNISSEUR))
+            ->leftJoin('stocks as s', 's.lot_id', '=', 'l.id')
+            ->where('a.seuil_alerte_kg', '>', 0)
+            ->groupBy('a.id', 'p.nom_fr', 'co.nom_fr', 'a.seuil_alerte_kg')
+            ->havingRaw('coalesce(sum(s.quantite), 0) < a.seuil_alerte_kg')
+            ->selectRaw('a.id, p.nom_fr as produit, co.nom_fr as couleur, a.seuil_alerte_kg as seuil, coalesce(sum(s.quantite), 0) as stock_kg')
+            ->get();
+
+        $emballages = DB::table('composants as c')
+            ->leftJoin('stocks as s', 's.composant_id', '=', 'c.id')
+            ->where('c.seuil_alerte', '>', 0)
+            ->groupBy('c.id', 'c.nom', 'c.seuil_alerte')
+            ->havingRaw('coalesce(sum(s.quantite), 0) < c.seuil_alerte')
+            ->selectRaw('c.id, c.nom, c.seuil_alerte as seuil, coalesce(sum(s.quantite), 0) as stock')
+            ->get();
+
+        $dlu = Lot::with('article.produit', 'article.couleur', 'format')
+            ->whereNotNull('dlu')->where('dlu', '<=', now()->addDays($jours)->toDateString())
+            ->whereHas('stocks', fn ($q) => $q->where('quantite', '>', 0))
+            ->orderBy('dlu')->get();
+
+        $bloques = Lot::with('article.produit', 'article.couleur', 'format')->where('statut', Lot::BLOQUE)
+            ->whereHas('stocks', fn ($q) => $q->where('quantite', '>', 0))->get();
+
+        return compact('vrac', 'emballages', 'dlu', 'bloques');
+    }
+
+    public function transfert(Request $request, StockService $stock)
+    {
+        $data = $request->validate([
+            'lot_id' => 'nullable|required_without:composant_id|exists:lots,id',
+            'composant_id' => 'nullable|required_without:lot_id|exists:composants,id',
+            'de' => 'required|exists:emplacements,id',
+            'vers' => 'required|exists:emplacements,id|different:de',
+            'quantite' => 'required|numeric|gt:0',
+            'motif' => 'nullable|string|max:200',
+        ]);
+
+        DB::transaction(function () use ($data, $stock) {
+            if (! empty($data['lot_id'])) {
+                $stock->transfererLot(Lot::findOrFail($data['lot_id']), $data['de'], $data['vers'], $data['quantite'], $data['motif'] ?? null);
+            } else {
+                $stock->sortirComposant($data['composant_id'], $data['de'], $data['quantite'], 'transfert_sortie');
+                $stock->entrerComposant($data['composant_id'], $data['vers'], $data['quantite'], 'transfert_entree');
+            }
+            Journal::log('stock.transfert', null, $data);
+        });
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Inventaire : fixe la quantité comptée ; l'écart devient un mouvement d'ajustement. */
+    public function inventaire(Request $request, StockService $stock)
+    {
+        $data = $request->validate([
+            'lignes' => 'required|array|min:1',
+            'lignes.*.lot_id' => 'nullable|exists:lots,id',
+            'lignes.*.composant_id' => 'nullable|exists:composants,id',
+            'lignes.*.emplacement_id' => 'required|exists:emplacements,id',
+            'lignes.*.quantite_comptee' => 'required|numeric|min:0',
+        ]);
+
+        $ecarts = DB::transaction(function () use ($data, $stock) {
+            $ecarts = [];
+            foreach ($data['lignes'] as $l) {
+                $lotId = $l['lot_id'] ?? null;
+                $compId = $l['composant_id'] ?? null;
+                if (! $lotId && ! $compId) {
+                    throw new RegleMetier('Chaque ligne d\'inventaire doit viser un lot ou un emballage.');
+                }
+                $actuel = $stock->quantite($lotId, $compId, $l['emplacement_id']);
+                $ecart = round($l['quantite_comptee'] - $actuel, 3);
+                if (abs($ecart) < 0.0005) {
+                    continue;
+                }
+                if ($lotId) {
+                    $lot = Lot::findOrFail($lotId);
+                    $ecart > 0 ? $stock->entrerLot($lot, $l['emplacement_id'], $ecart, 'inventaire', null, 'Inventaire')
+                        : $stock->sortirLot($lot, $l['emplacement_id'], -$ecart, 'inventaire', null, 'Inventaire');
+                } else {
+                    $ecart > 0 ? $stock->entrerComposant($compId, $l['emplacement_id'], $ecart, 'inventaire')
+                        : $stock->sortirComposant($compId, $l['emplacement_id'], -$ecart, 'inventaire');
+                }
+                $ecarts[] = $l + ['avant' => $actuel, 'ecart' => $ecart];
+            }
+            Journal::log('stock.inventaire', null, ['ecarts' => $ecarts]);
+
+            return $ecarts;
+        });
+
+        return ['ecarts' => $ecarts];
+    }
+
+    public function mouvements(Request $request)
+    {
+        return Mouvement::with('lot:id,numero', 'emplacement.depot')
+            ->when($request->lot_id, fn ($q, $v) => $q->where('lot_id', $v))
+            ->when($request->composant_id, fn ($q, $v) => $q->where('composant_id', $v))
+            ->latest('id')->paginate(100);
+    }
+
+    public function suggestions(Request $request, LivraisonService $svc)
+    {
+        $d = $request->validate([
+            'article_id' => 'required|exists:articles,id',
+            'format_id' => 'required|exists:formats,id',
+            'quantite' => 'required|integer|min:1',
+            'poids_unitaire_kg' => 'nullable|numeric',
+            'depot_id' => 'nullable|exists:depots,id',
+        ]);
+
+        return $svc->suggererLots($d['article_id'], $d['format_id'], $d['quantite'], $d['poids_unitaire_kg'] ?? null, $d['depot_id'] ?? null);
+    }
+}
