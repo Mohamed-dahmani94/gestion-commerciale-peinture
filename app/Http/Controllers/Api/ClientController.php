@@ -92,14 +92,48 @@ class ClientController extends Controller
             'tarifs' => 'present|array',
             'tarifs.*.article_id' => 'required|exists:articles,id',
             'tarifs.*.format_id' => 'required|exists:formats,id',
-            'tarifs.*.prix_ttc' => 'required|numeric|min:0',
+            'tarifs.*.prix_ttc' => 'nullable|numeric|min:0',
         ]);
         foreach ($data['tarifs'] as $t) {
-            Tarif::updateOrCreate(['client_id' => $client->id, 'article_id' => $t['article_id'], 'format_id' => $t['format_id']], ['prix_ttc' => $t['prix_ttc']]);
+            $cle = ['client_id' => $client->id, 'article_id' => $t['article_id'], 'format_id' => $t['format_id']];
+            $t['prix_ttc'] === null ? Tarif::where($cle)->delete() : Tarif::updateOrCreate($cle, ['prix_ttc' => $t['prix_ttc']]);
         }
         Journal::log('client.tarifs', $client, ['nb' => count($data['tarifs'])]);
 
         return $client->tarifs()->get();
+    }
+
+    /** Prix de base (client_id null) ; GET ?client_id= renvoie aussi les prix spéciaux du client. */
+    public function grilleTarifs(Request $request)
+    {
+        return Tarif::whereNull('client_id')
+            ->when($request->client_id, fn ($q, $id) => $q->orWhere('client_id', $id))
+            ->get(['id', 'client_id', 'article_id', 'format_id', 'prix_ttc']);
+    }
+
+    /** Enregistre des prix de base ; prix_ttc null supprime la ligne. */
+    public function tarifsBase(Request $request)
+    {
+        $data = $request->validate([
+            'tarifs' => 'present|array',
+            'tarifs.*.article_id' => 'required|exists:articles,id',
+            'tarifs.*.format_id' => 'required|exists:formats,id',
+            'tarifs.*.prix_ttc' => 'nullable|numeric|min:0',
+        ]);
+        foreach ($data['tarifs'] as $t) {
+            $cle = ['client_id' => null, 'article_id' => $t['article_id'], 'format_id' => $t['format_id']];
+            $existant = Tarif::whereNull('client_id')->where('article_id', $t['article_id'])->where('format_id', $t['format_id'])->first();
+            if ($t['prix_ttc'] === null) {
+                $existant?->delete();
+            } elseif ($existant) {
+                $existant->update(['prix_ttc' => $t['prix_ttc']]);
+            } else {
+                Tarif::create($cle + ['prix_ttc' => $t['prix_ttc']]);
+            }
+        }
+        Journal::log('tarifs.base', null, ['nb' => count($data['tarifs'])]);
+
+        return $this->grilleTarifs($request);
     }
 
     public function compte(Request $request, Client $client)

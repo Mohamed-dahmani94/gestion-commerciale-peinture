@@ -35,6 +35,8 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
         Route::put('utilisateurs/{user}', [UserController::class, 'update']);
         Route::put('clients/{client}', [ClientController::class, 'update']);
         Route::put('clients/{client}/tarifs', [ClientController::class, 'tarifs']);
+        Route::get('tarifs', [ClientController::class, 'grilleTarifs']);
+        Route::put('tarifs', [ClientController::class, 'tarifsBase']);
 
         Route::post('commandes/{commande}/valider', [VenteController::class, 'validerCommandeAdmin']);
         Route::post('lots/{lot}/debloquer', [LotController::class, 'debloquer']);

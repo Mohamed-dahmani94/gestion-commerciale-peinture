@@ -1,0 +1,48 @@
+<template>
+    <div class="space-y-3">
+        <div class="flex items-center gap-2">
+            <h1 class="h1 flex-1">📥 {{ t('Réceptions') }}</h1>
+            <router-link to="/receptions/nouvelle" class="btn-primary">+ {{ t('Nouvelle réception') }}</router-link>
+        </div>
+        <div class="card overflow-x-auto">
+            <table class="table">
+                <thead><tr><th>N°</th><th>{{ t('Date') }}</th><th>{{ t('Fournisseur') }}</th><th>{{ t('Référence') }}</th><th>{{ t('Dépôt') }}</th><th></th></tr></thead>
+                <tbody>
+                    <template v-for="r in page.data" :key="r.id">
+                        <tr>
+                            <td class="font-semibold">{{ r.numero }}</td><td>{{ fmt.date(r.date) }}</td><td>{{ r.fournisseur?.raison_sociale }}</td>
+                            <td>{{ r.reference_fournisseur }}</td><td>{{ r.depot?.code }}</td>
+                            <td><button class="btn-secondary btn-sm" @click="ouvrir(r)">{{ ouvert?.id === r.id ? '▲' : '▼' }}</button></td>
+                        </tr>
+                        <tr v-if="ouvert?.id === r.id">
+                            <td colspan="6" class="bg-slate-50">
+                                <div v-for="l in ouvert.lignes" :key="l.id" class="py-1 text-sm">
+                                    <template v-if="l.type === 'vrac'">
+                                        <router-link :to="`/lots/${l.lot_id}`" class="font-semibold underline">{{ l.lot?.numero }}</router-link>
+                                        {{ articleLibelle(l.article) }} — {{ l.lot?.numero_lot_fournisseur }} — {{ fmt.n(l.quantite) }} kg
+                                        <span v-if="l.unite === 'L'" class="text-slate-500">({{ fmt.n(l.quantite_saisie) }} L)</span>
+                                        <span class="text-slate-500">{{ l.conditionnement_fournisseur }} {{ l.nb_colis ? '× ' + l.nb_colis : '' }}</span>
+                                    </template>
+                                    <template v-else>📦 {{ l.composant?.nom }} × {{ fmt.n(l.quantite, 0) }}</template>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+            <Pagination :page="page" @page="charger" />
+        </div>
+    </div>
+</template>
+
+<script setup>
+import { onMounted, ref } from 'vue';
+import { get } from '../api';
+import Pagination from '../components/Pagination.vue';
+
+const page = ref({ data: [] });
+const ouvert = ref(null);
+async function charger(p = 1) { page.value = await get('receptions', { page: p }); }
+async function ouvrir(r) { ouvert.value = ouvert.value?.id === r.id ? null : await get(`receptions/${r.id}`); }
+onMounted(charger);
+</script>

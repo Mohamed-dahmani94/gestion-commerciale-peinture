@@ -1,0 +1,50 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { auth } from './api';
+
+const v = (n) => () => import(`./views/${n}.vue`);
+
+// roles : qui voit l'écran (l'admin voit tout)
+export const routes = [
+    { path: '/connexion', name: 'connexion', component: v('Connexion'), meta: { public: true } },
+    { path: '/', name: 'accueil', component: v('Accueil') },
+    { path: '/scan', name: 'scan', component: v('Scan') },
+    { path: '/lots/:id', name: 'lot', component: v('LotFiche'), props: true },
+    { path: '/lots/:id/rappel', name: 'rappel', component: v('Rappel'), props: true, meta: { roles: ['ouvrier'] } },
+    { path: '/lots/:id/etiquettes', name: 'etiquettes', component: v('Etiquettes'), props: true, meta: { roles: ['ouvrier'] } },
+    { path: '/lots', name: 'lots', component: v('Lots'), meta: { roles: ['ouvrier'] } },
+
+    { path: '/receptions', name: 'receptions', component: v('Receptions'), meta: { roles: ['ouvrier'] } },
+    { path: '/receptions/nouvelle', name: 'reception-nouvelle', component: v('ReceptionNouvelle'), meta: { roles: ['ouvrier'] } },
+    { path: '/conditionnements', name: 'conditionnements', component: v('Conditionnements'), meta: { roles: ['ouvrier'] } },
+    { path: '/conditionnements/nouveau', name: 'conditionnement-nouveau', component: v('ConditionnementNouveau'), meta: { roles: ['ouvrier'] } },
+    { path: '/stock', name: 'stock', component: v('Stock'), meta: { roles: ['ouvrier', 'commercial'] } },
+
+    { path: '/commandes', name: 'commandes', component: v('Commandes'), meta: { roles: ['ouvrier', 'commercial'] } },
+    { path: '/commandes/nouvelle', name: 'commande-nouvelle', component: v('CommandeNouvelle'), meta: { roles: ['commercial'] } },
+    { path: '/commandes/:id', name: 'commande', component: v('CommandeDetail'), props: true, meta: { roles: ['ouvrier', 'commercial'] } },
+    { path: '/commandes/:id/preparer', name: 'preparer', component: v('Preparation'), props: true, meta: { roles: ['ouvrier'] } },
+    { path: '/bl', name: 'bls', component: v('BonsLivraison') },
+    { path: '/bl/:id', name: 'bl', component: v('BlDetail'), props: true },
+    { path: '/tournee', name: 'tournee', component: v('Tournee'), meta: { roles: ['livreur'] } },
+
+    { path: '/retours', name: 'retours', component: v('Retours') },
+    { path: '/retours/nouveau', name: 'retour-nouveau', component: v('RetourNouveau'), meta: { roles: ['commercial', 'livreur'] } },
+    { path: '/retours/:id', name: 'retour', component: v('RetourDetail'), props: true },
+
+    { path: '/clients', name: 'clients', component: v('Clients'), meta: { roles: ['commercial', 'livreur'] } },
+    { path: '/clients/:id', name: 'client', component: v('ClientDetail'), props: true, meta: { roles: ['commercial', 'livreur'] } },
+    { path: '/encaissement', name: 'encaissement', component: v('Encaissement'), meta: { roles: ['commercial', 'livreur'] } },
+
+    { path: '/parametres', name: 'parametres', component: v('Parametres'), meta: { roles: [] } },
+    { path: '/utilisateurs', name: 'utilisateurs', component: v('Utilisateurs'), meta: { roles: [] } },
+    { path: '/synchronisation', name: 'sync', component: v('Synchronisation') },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+];
+
+export const router = createRouter({ history: createWebHistory(), routes });
+
+router.beforeEach((to) => {
+    if (!to.meta.public && !auth.token) return { name: 'connexion' };
+    const roles = to.meta.roles;
+    if (roles && auth.user?.role !== 'admin' && !roles.includes(auth.user?.role)) return { name: 'accueil' };
+});

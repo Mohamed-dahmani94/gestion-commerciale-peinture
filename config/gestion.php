@@ -1,6 +1,18 @@
 <?php
 
 return [
+    // Informations imprimées sur les BL, étiquettes et factures (à remplir dans .env)
+    'societe' => [
+        'nom' => env('SOCIETE_NOM', env('APP_NAME', 'Gestion Peinture')),
+        'activite' => env('SOCIETE_ACTIVITE', 'Conditionnement et vente de peintures'),
+        'adresse' => env('SOCIETE_ADRESSE', ''),
+        'telephone' => env('SOCIETE_TELEPHONE', ''),
+        'nif' => env('SOCIETE_NIF', ''),
+        'nis' => env('SOCIETE_NIS', ''),
+        'rc' => env('SOCIETE_RC', ''),
+        'ai' => env('SOCIETE_AI', ''),
+    ],
+
     // TVA appliquée sur les factures (prix saisis TTC)
     'taux_tva' => 0.19,
 

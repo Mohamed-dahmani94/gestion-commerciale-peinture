@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Administrateur',
             'email' => 'admin@example.local',
             'role' => User::ADMIN,
-            'password' => env('ADMIN_PASSWORD', 'changez-moi'),
+            'password' => env('ADMIN_PASSWORD') ?: 'changez-moi',
         ]);
     }
 }

@@ -144,4 +144,29 @@ class ApiTest extends TestCase
         $this->assertSame(1, \App\Models\Commande::where('client_id', $mien->id)->count());
         $this->assertSame(1, Client::where('nom', 'Nouveau client terrain')->count());
     }
+
+    public function test_grille_tarifs_base_et_client(): void
+    {
+        Sanctum::actingAs($this->user(User::ADMIN));
+        $f25 = Format::where('code', '25KG')->value('id');
+        $f1 = Format::where('code', '1KG')->value('id');
+        $client = Client::create(['uuid' => (string) Str::uuid(), 'code' => 'C9', 'nom' => 'Test']);
+
+        $this->putJson('/api/tarifs', ['tarifs' => [
+            ['article_id' => $this->article->id, 'format_id' => $f25, 'prix_ttc' => 4600],
+            ['article_id' => $this->article->id, 'format_id' => $f1, 'prix_ttc' => 210],
+        ]])->assertOk();
+        $this->putJson("/api/clients/{$client->id}/tarifs", ['tarifs' => [['article_id' => $this->article->id, 'format_id' => $f25, 'prix_ttc' => 4400]]])->assertOk();
+
+        $grille = collect($this->getJson("/api/tarifs?client_id={$client->id}")->assertOk()->json());
+        $this->assertEquals(4600, $grille->where('client_id', null)->firstWhere('format_id', $f25)['prix_ttc']);
+        $this->assertEquals(4400, $grille->where('client_id', $client->id)->firstWhere('format_id', $f25)['prix_ttc']);
+
+        // Prix vide = suppression
+        $this->putJson('/api/tarifs', ['tarifs' => [['article_id' => $this->article->id, 'format_id' => $f1, 'prix_ttc' => null]]])->assertOk();
+        $this->assertNull(Tarif::whereNull('client_id')->where('format_id', $f1)->first());
+
+        Sanctum::actingAs($this->user(User::COMMERCIAL));
+        $this->putJson('/api/tarifs', ['tarifs' => []])->assertForbidden();
+    }
 }

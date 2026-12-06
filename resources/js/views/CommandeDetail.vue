@@ -1,0 +1,54 @@
+<template>
+    <div v-if="c" class="space-y-4">
+        <div class="card">
+            <div class="flex flex-wrap items-center gap-2">
+                <h1 class="h1 flex-1">{{ c.numero }} <StatutBadge :statut="c.statut" /></h1>
+                <button v-if="aRole() && c.statut === 'en_attente_validation'" class="btn-success btn-sm" @click="action('valider')">✓ {{ t('Valider') }}</button>
+                <router-link v-if="aRole('ouvrier') && c.statut === 'validee'" :to="`/commandes/${c.id}/preparer`" class="btn-primary btn-sm">{{ t('Préparer') }}</router-link>
+                <button v-if="aRole('commercial') && ['validee', 'en_attente_validation'].includes(c.statut)" class="btn-danger btn-sm" @click="action('annuler')">{{ t('Annuler') }}</button>
+            </div>
+            <p class="text-sm"><b>{{ c.client.nom }}</b> · {{ c.client.telephone }} · {{ fmt.date(c.date) }} · {{ c.commercial?.name }}</p>
+            <p class="text-sm">{{ c.mode_livraison === 'enlevement' ? t('Enlèvement à l\'usine') : t('Livraison') }} · {{ c.a_facturer ? t('À facturer') : t('Sans facture') }}
+                <span v-if="c.saisie_hors_ligne" class="badge bg-slate-100">📴 {{ t('Hors ligne') }}</span></p>
+            <p v-if="c.motif_attente" class="text-sm font-semibold text-amber-800">⚠ {{ c.motif_attente }}</p>
+            <p v-if="c.notes" class="text-sm text-slate-600">{{ c.notes }}</p>
+            <Message :texte="erreur" />
+        </div>
+        <div class="card overflow-x-auto">
+            <table class="table">
+                <thead><tr><th>{{ t('Article') }}</th><th>{{ t('Format') }}</th><th>{{ t('Quantité') }}</th><th>{{ t('Prix') }}</th><th>{{ t('Remise %') }}</th><th class="text-end">{{ t('Total') }}</th></tr></thead>
+                <tbody>
+                    <tr v-for="l in c.lignes" :key="l.id">
+                        <td>{{ articleLibelle(l.article) }}</td><td>{{ l.format.libelle }} <span v-if="!l.format.poids_kg">({{ fmt.n(l.poids_unitaire_kg) }} kg)</span></td>
+                        <td>{{ l.quantite }}</td><td>{{ fmt.da(l.prix_unitaire_ttc) }}</td><td>{{ Number(l.remise_pct) || '' }}</td><td class="text-end">{{ fmt.da(l.montant_ttc) }}</td>
+                    </tr>
+                    <tr><td colspan="5" class="text-end font-bold">{{ t('Total') }} TTC</td><td class="text-end font-bold">{{ fmt.da(c.total_ttc) }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div v-if="c.bons_livraison.length" class="card">
+            <h2 class="h2 mb-2">{{ t('Bons de livraison') }}</h2>
+            <div v-for="b in c.bons_livraison" :key="b.id" class="text-sm">
+                <router-link :to="`/bl/${b.id}`" class="underline">{{ b.numero }}</router-link> · {{ fmt.date(b.date) }} <StatutBadge :statut="b.statut" />
+            </div>
+        </div>
+    </div>
+</template>
+
+<script setup>
+import { onMounted, ref } from 'vue';
+import { aRole, get, post } from '../api';
+import { t } from '../i18n';
+import Message from '../components/Message.vue';
+import StatutBadge from '../components/StatutBadge.vue';
+
+const props = defineProps({ id: [String, Number] });
+const c = ref(null);
+const erreur = ref('');
+async function charger() { c.value = await get(`commandes/${props.id}`); }
+async function action(a) {
+    if (!confirm(t(a === 'valider' ? 'Valider' : 'Annuler') + ' ?')) return;
+    try { await post(`commandes/${props.id}/${a}`); charger(); } catch (e) { erreur.value = e.message; }
+}
+onMounted(charger);
+</script>

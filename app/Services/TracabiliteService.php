@@ -126,6 +126,8 @@ class TracabiliteService
             'id' => $lot->id,
             'numero' => $lot->numero,
             'type' => $lot->type,
+            'article_id' => $lot->article_id,
+            'format_id' => $lot->format_id,
             'produit' => $lot->article->produit->nom_fr,
             'produit_ar' => $lot->article->produit->nom_ar,
             'couleur' => $lot->article->couleur->nom_fr,

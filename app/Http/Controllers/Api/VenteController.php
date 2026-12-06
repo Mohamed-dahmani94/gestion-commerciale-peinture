@@ -107,7 +107,8 @@ class VenteController extends Controller
     {
         $this->autoriserBl($request->user(), $bl);
 
-        return $bl->load('client', 'livreur:id,name', 'commande:id,numero', 'lignes.lot:id,numero,dlu', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.format');
+        return $bl->load('client', 'livreur:id,name', 'commande:id,numero', 'lignes.lot:id,numero,dlu', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.format')
+            ->setAttribute('societe', config('gestion.societe'));
     }
 
     public function livrer(Request $request, BonLivraison $bl, LivraisonService $svc)

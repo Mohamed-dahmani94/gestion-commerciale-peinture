@@ -2,6 +2,5 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Application monopage : toutes les URL (sauf /api) servent l'interface.
+Route::view('/{any?}', 'app')->where('any', '^(?!api|up|build|icons|sw\.js|workbox-).*$');

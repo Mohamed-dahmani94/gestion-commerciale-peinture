@@ -12,7 +12,9 @@ avec saisie hors-ligne pour les commerciaux et les livreurs.
 
 - Backend : Laravel 13 (PHP 8.3), API REST avec Sanctum
 - Base de données : MySQL en production, SQLite en développement
-- Frontend : PWA (dossier `resources/`)
+- Frontend : Vue 3 + PWA (dossier `resources/js`), français / arabe, hors-ligne (IndexedDB)
+
+Installation sur un serveur : voir [DEPLOIEMENT.md](DEPLOIEMENT.md).
 
 ## Installation (développement)
 
@@ -22,8 +24,12 @@ cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate --seed
+npm install && npm run build
 php artisan serve
 ```
+
+Données de démonstration (comptes `admin`, `commercial`, `ouvrier`, `livreur`,
+mot de passe `demo1234`) : `php artisan db:seed --class=DemoSeeder`.
 
 Compte créé par le seeder : `admin` / valeur de `ADMIN_PASSWORD` dans `.env`
 (par défaut `changez-moi`, à changer immédiatement).
