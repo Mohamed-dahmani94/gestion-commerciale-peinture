@@ -36,6 +36,10 @@ export const routes = [
     { path: '/clients/:id', name: 'client', component: v('ClientDetail'), props: true, meta: { roles: ['commercial', 'livreur'] } },
     { path: '/encaissement', name: 'encaissement', component: v('Encaissement'), meta: { roles: ['commercial', 'livreur'] } },
 
+    { path: '/tresorerie', name: 'tresorerie', component: v('Tresorerie'), meta: { roles: [] } },
+    { path: '/soldes', name: 'soldes', component: v('Soldes'), meta: { roles: [] } },
+    { path: '/fournisseurs', name: 'fournisseurs', component: v('Fournisseurs'), meta: { roles: [] } },
+    { path: '/fournisseurs/:id', name: 'fournisseur', component: v('FournisseurDetail'), props: true, meta: { roles: [] } },
     { path: '/entreprise', name: 'entreprise', component: v('Societe'), meta: { roles: [] } },
     { path: '/parametres', name: 'parametres', component: v('Parametres'), meta: { roles: [] } },
     { path: '/utilisateurs', name: 'utilisateurs', component: v('Utilisateurs'), meta: { roles: [] } },

@@ -32,6 +32,7 @@ class ProductionController extends Controller
             'date' => 'required|date',
             'reference_fournisseur' => 'nullable|string|max:60',
             'notes' => 'nullable|string',
+            'montant_ttc' => 'nullable|numeric|min:0',
             'lignes' => 'required|array|min:1',
             'lignes.*.type' => 'required|in:vrac,composant',
             'lignes.*.article_id' => 'required_if:lignes.*.type,vrac|nullable|exists:articles,id',

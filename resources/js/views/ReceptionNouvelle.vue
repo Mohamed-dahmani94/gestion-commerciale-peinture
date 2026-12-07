@@ -68,10 +68,19 @@
         </div>
         <datalist id="colisages"><option>Fût</option><option>Sac</option><option>Cuve</option><option>Carton</option><option>Seau</option></datalist>
 
-        <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn-secondary" @click="ajouter">+ {{ t('Ajouter une ligne') }}</button>
-            <span class="flex-1"></span>
-            <button class="btn-primary" :disabled="envoi">{{ t('Enregistrer') }}</button>
+        <button type="button" class="btn-secondary w-full border-2 border-dashed border-slate-200 bg-transparent shadow-none ring-0 md:w-auto" @click="ajouter"><Icone nom="plus" :size="18" />{{ t('Ajouter une ligne') }}</button>
+
+        <!-- Valeur de l'achat : dette envers le fournisseur -->
+        <div class="card flex flex-wrap items-end gap-4">
+            <div class="flex-1">
+                <p class="text-xs text-slate-500">{{ t('Valeur calculée (quantité × prix)') }}</p>
+                <p class="tabular text-xl font-semibold text-slate-900">{{ fmt.da(calcule) }}</p>
+            </div>
+            <div class="w-full sm:w-60">
+                <label class="label">{{ t('Montant de la facture TTC') }} <span class="text-slate-400">({{ t('si différent') }})</span></label>
+                <input v-model.number="f.montant_ttc" type="number" step="0.01" min="0" class="input" :placeholder="fmtBrut.n(calcule, 2)" />
+            </div>
+            <button class="btn-primary w-full sm:w-auto" :disabled="envoi">{{ t('Enregistrer') }}</button>
         </div>
         <Message :texte="erreur" />
     </form>
@@ -81,7 +90,7 @@
 import { computed, onMounted, reactive, ref as vref } from 'vue';
 import { useRouter } from 'vue-router';
 import { post } from '../api';
-import { t } from '../i18n';
+import { fmtBrut, t } from '../i18n';
 import { chargerRef, emplacementLibelle, ref } from '../ref';
 import Message from '../components/Message.vue';
 
@@ -89,7 +98,8 @@ const router = useRouter();
 const erreur = vref('');
 const envoi = vref(false);
 const aujourdhui = new Date().toISOString().slice(0, 10);
-const f = reactive({ fournisseur_id: null, depot_id: null, date: aujourdhui, reference_fournisseur: '', lignes: [] });
+const f = reactive({ fournisseur_id: null, depot_id: null, date: aujourdhui, reference_fournisseur: '', montant_ttc: null, lignes: [] });
+const calcule = computed(() => f.lignes.reduce((s, l) => s + (Number(l.quantite) || 0) * (Number(l.prix_unitaire) || 0), 0));
 const emplacements = computed(() => ref.emplacements.filter((e) => e.depot_id === f.depot_id && e.type === 'stockage'));
 
 function ajouter() {
@@ -100,6 +110,7 @@ function ajouter() {
 onMounted(async () => {
     await chargerRef();
     f.depot_id = ref.depots[0]?.id ?? null;
+    if (router.currentRoute.value.query.fournisseur) f.fournisseur_id = Number(router.currentRoute.value.query.fournisseur);
     ajouter();
 });
 
@@ -107,7 +118,7 @@ async function enregistrer() {
     erreur.value = '';
     envoi.value = true;
     try {
-        const r = await post('receptions', f);
+        const r = await post('receptions', { ...f, montant_ttc: f.montant_ttc === '' ? null : f.montant_ttc });
         alert(`${r.numero} — ${t('Enregistré')}\n` + r.lignes.filter((l) => l.lot).map((l) => l.lot.numero).join(', '));
         router.push('/receptions');
     } catch (e) { erreur.value = e.message; } finally { envoi.value = false; }

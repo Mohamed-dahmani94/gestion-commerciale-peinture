@@ -1,6 +1,15 @@
 <template>
     <form class="mx-auto max-w-md space-y-3" @submit.prevent="enregistrer">
         <h1 class="h1">{{ t('Encaissement') }}</h1>
+        <!-- Argent encaissé par ce commercial / livreur et pas encore remis -->
+        <div v-if="caisse?.compte" class="card flex items-center gap-3 bg-gradient-to-br from-emerald-600 to-emerald-700 text-white ring-emerald-700">
+            <span class="flex size-10 items-center justify-center rounded-xl bg-white/15"><Icone nom="encaissement" /></span>
+            <div class="min-w-0 flex-1">
+                <p class="text-xs text-white/80">{{ t('Ma caisse') }} · {{ t('à remettre') }}</p>
+                <p class="tabular text-xl font-semibold">{{ fmt.da(caisse.solde) }}</p>
+            </div>
+            <div class="text-end text-xs text-white/80">{{ t('Aujourd\'hui') }}<br /><b class="tabular text-sm text-white">{{ fmt.da0(caisse.aujourdhui) }}</b></div>
+        </div>
         <div class="card space-y-3">
             <div>
                 <label class="label">{{ t('Client') }}</label>
@@ -29,6 +38,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { t, fmt } from '../i18n';
 import { chargerCache, operation } from '../offline';
+import { get } from '../api';
 import { donnees } from '../terrain';
 import Message from '../components/Message.vue';
 
@@ -38,7 +48,11 @@ const f = reactive(vide());
 const envoi = ref(false);
 const msg = reactive({ texte: '', type: 'ok' });
 const cl = computed(() => donnees.value.clients.find((c) => c.id === f.client_id));
-onMounted(chargerCache);
+const caisse = ref(null);
+onMounted(async () => {
+    await chargerCache();
+    caisse.value = await get('ma-caisse').catch(() => null);
+});
 
 async function enregistrer() {
     envoi.value = true;
@@ -49,6 +63,7 @@ async function enregistrer() {
             ? { texte: t('Enregistré hors ligne : sera envoyé au retour du réseau.'), type: 'info' }
             : { texte: `${r.resultat.numero} — ${fmt.da(f.montant)} — ${t('Enregistré')}`, type: 'ok' });
         Object.assign(f, vide());
+        if (!r.horsLigne && caisse.value?.compte) caisse.value = await get('ma-caisse').catch(() => caisse.value);
     } catch (e) { Object.assign(msg, { texte: e.message, type: 'erreur' }); } finally { envoi.value = false; }
 }
 </script>

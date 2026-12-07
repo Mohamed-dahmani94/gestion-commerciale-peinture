@@ -32,7 +32,8 @@ class DemoSeeder extends Seeder
         $admin = $u('admin', 'Administrateur', User::ADMIN);
         $com = $u('commercial', 'Karim (commercial)', User::COMMERCIAL);
         $u('ouvrier', 'Sofiane (ouvrier)', User::OUVRIER);
-        $u('livreur', 'Yacine (livreur)', User::LIVREUR);
+        $liv = $u('livreur', 'Yacine (livreur)', User::LIVREUR);
+        \App\Models\CompteTresorerie::firstOrCreate(['code' => 'CAISSE-YACINE'], ['nom' => 'Caisse Yacine (livreur)', 'nom_ar' => 'صندوق ياسين', 'type' => 'caisse', 'user_id' => $liv->id]);
         CommercialSetting::updateOrCreate(['user_id' => $com->id], ['peut_creer_client' => true, 'remise_max_pct' => 5, 'voit_stock' => true, 'voit_credit' => true]);
 
         $vin = Produit::firstOrCreate(['code' => 'VIN'], ['nom_fr' => 'Peinture vinylique', 'nom_ar' => 'طلاء فينيلي', 'densite' => 1.45]);
@@ -67,6 +68,7 @@ class DemoSeeder extends Seeder
 
         // Historique de 3 mois pour les statistiques (une seule fois, tant qu'aucun BL n'existe)
         if (! \App\Models\BonLivraison::exists()) {
+            \App\Models\CompteTresorerie::where('code', 'BANQUE')->where('solde_initial', 0)->update(['solde_initial' => 1500000]);
             $this->call(DemoHistoriqueSeeder::class);
         }
         if (\App\Models\Lot::exists()) {

@@ -29,6 +29,19 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
     Route::get('societe', [SocieteController::class, 'show']);
     Route::middleware('role')->group(function () {
         Route::put('societe', [SocieteController::class, 'update']);
+
+        // Trésorerie, fournisseurs, soldes
+        Route::get('tresorerie', [\App\Http\Controllers\Api\TresorerieController::class, 'index']);
+        Route::get('tresorerie/mouvements', [\App\Http\Controllers\Api\TresorerieController::class, 'mouvements']);
+        Route::post('tresorerie/operations', [\App\Http\Controllers\Api\TresorerieController::class, 'operation']);
+        Route::post('tresorerie/virements', [\App\Http\Controllers\Api\TresorerieController::class, 'virement']);
+        Route::post('tresorerie/mouvements/{mouvement}/annuler', [\App\Http\Controllers\Api\TresorerieController::class, 'annuler']);
+        Route::get('fournisseurs', [\App\Http\Controllers\Api\FournisseurController::class, 'index']);
+        Route::post('fournisseurs', [\App\Http\Controllers\Api\FournisseurController::class, 'store']);
+        Route::get('fournisseurs/{fournisseur}', [\App\Http\Controllers\Api\FournisseurController::class, 'show']);
+        Route::put('fournisseurs/{fournisseur}', [\App\Http\Controllers\Api\FournisseurController::class, 'update']);
+        Route::put('receptions/{reception}/montant', [\App\Http\Controllers\Api\FournisseurController::class, 'montantReception']);
+        Route::get('soldes', [\App\Http\Controllers\Api\SoldeController::class, 'index']);
         Route::post('ref/{ressource}', [ReferentielController::class, 'store']);
         Route::put('ref/{ressource}/{id}', [ReferentielController::class, 'update']);
         Route::put('formats/{format}/nomenclature', [ReferentielController::class, 'nomenclature']);
@@ -76,6 +89,7 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
 
         Route::get('lots/{lot}/etiquette', [LotController::class, 'etiquette']);
     });
+    Route::get('ma-caisse', [\App\Http\Controllers\Api\TresorerieController::class, 'maCaisse']);
     Route::get('statistiques', [\App\Http\Controllers\Api\StatistiqueController::class, 'index'])->middleware('role:commercial');
     Route::get('stock/synthese', [StockController::class, 'synthese'])->middleware('role:commercial,ouvrier');
 

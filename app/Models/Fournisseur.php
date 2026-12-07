@@ -17,4 +17,6 @@ class Fournisseur extends Model
         ];
     }
 
+    public function receptions() { return $this->hasMany(Reception::class); }
+    public function paiements() { return $this->hasMany(MouvementTresorerie::class)->where('type', 'paiement_fournisseur'); }
 }

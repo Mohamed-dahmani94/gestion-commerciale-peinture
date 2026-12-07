@@ -26,6 +26,8 @@ class ReferentielController extends Controller
             'formats' => [Models\Format::class, ['code' => 'required|string|max:20', 'libelle' => 'required|string', 'poids_kg' => 'nullable|numeric|min:0', 'ordre' => 'integer', 'actif' => 'boolean'], ['composants'], 'ordre'],
             'composants' => [Models\Composant::class, ['code' => 'required|string|max:30', 'nom' => 'required|string', 'unite' => 'nullable|string', 'seuil_alerte' => 'nullable|numeric|min:0', 'actif' => 'boolean'], [], 'nom'],
             'fournisseurs' => [Models\Fournisseur::class, ['code' => 'required|string|max:30', 'raison_sociale' => 'required|string', 'telephone' => 'nullable|string', 'adresse' => 'nullable|string', 'nif' => 'nullable|string', 'rc' => 'nullable|string', 'actif' => 'boolean'], [], 'raison_sociale'],
+            'comptes-tresorerie' => [Models\CompteTresorerie::class, ['code' => 'required|string|max:20', 'nom' => 'required|string', 'nom_ar' => 'nullable|string', 'type' => 'required|in:caisse,cheques,banque', 'usage' => 'nullable|in:especes,cheque,virement', 'user_id' => 'nullable|exists:users,id', 'banque' => 'nullable|string', 'rib' => 'nullable|string', 'solde_initial' => 'nullable|numeric', 'actif' => 'boolean'], ['user:id,name'], 'id', true],
+            'categories-tresorerie' => [Models\CategorieTresorerie::class, ['nom' => 'required|string', 'nom_ar' => 'nullable|string', 'sens' => 'required|in:entree,sortie', 'actif' => 'boolean'], [], 'nom', true],
         ];
         abort_unless(isset($c[$ressource]), 404);
 
@@ -35,6 +37,7 @@ class ReferentielController extends Controller
     public function index(Request $request, string $ressource)
     {
         [$model, , $with, $ordre] = $this->config($ressource);
+        abort_if(($this->config($ressource)[4] ?? false) && $request->user()->role !== Models\User::ADMIN, 403);
         $q = $model::query()->with($with)->orderBy($ordre);
         if (! $request->boolean('tous')) {
             $q->where('actif', true);

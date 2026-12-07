@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Fournisseur;
+use App\Models\Reception;
+use App\Services\Journal;
+use App\Services\TresorerieService;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class FournisseurController extends Controller
+{
+    public function __construct(private TresorerieService $tresorerie) {}
+
+    public function index(Request $request)
+    {
+        $q = $request->query('q');
+
+        return Fournisseur::query()
+            ->when($q, fn ($w) => $w->where(fn ($x) => $x->where('raison_sociale', 'like', "%{$q}%")->orWhere('code', 'like', "%{$q}%")->orWhere('telephone', 'like', "%{$q}%")))
+            ->withCount('receptions')->withMax('receptions', 'date')
+            ->orderByDesc('actif')->orderBy('raison_sociale')->get()
+            ->map(fn ($f) => $f->setAttribute('compte', $this->tresorerie->compteFournisseur($f)));
+    }
+
+    public function show(Fournisseur $fournisseur)
+    {
+        return [
+            'fournisseur' => $fournisseur,
+            'compte' => $this->tresorerie->compteFournisseur($fournisseur),
+            'releve' => $this->tresorerie->releveFournisseur($fournisseur),
+            'receptions' => $fournisseur->receptions()->with('lignes.article.produit', 'lignes.article.couleur', 'lignes.composant', 'lignes.lot:id,numero,statut')
+                ->latest('date')->latest('id')->limit(100)->get(),
+            'paiements' => $fournisseur->paiements()->with('compte:id,nom,nom_ar', 'user:id,name')->latest('date')->latest('id')->limit(100)->get(),
+        ];
+    }
+
+    public function store(Request $request)
+    {
+        $f = Fournisseur::create($this->valider($request));
+        Journal::log('fournisseur.cree', $f);
+
+        return response()->json($f, 201);
+    }
+
+    public function update(Request $request, Fournisseur $fournisseur)
+    {
+        $fournisseur->update($this->valider($request, $fournisseur->id));
+        Journal::log('fournisseur.modifie', $fournisseur);
+
+        return $fournisseur;
+    }
+
+    /** Corriger la valeur d'un achat (facture fournisseur différente du calcul, frais...). */
+    public function montantReception(Request $request, Reception $reception)
+    {
+        $data = $request->validate(['montant_ttc' => 'required|numeric|min:0']);
+        $ancien = $reception->montant_ttc;
+        $reception->update($data);
+        Journal::log('reception.montant', $reception, ['avant' => $ancien, 'apres' => $data['montant_ttc']]);
+
+        return $reception;
+    }
+
+    private function valider(Request $request, ?int $id = null): array
+    {
+        $data = $request->validate([
+            'code' => ['nullable', 'string', 'max:30', Rule::unique('fournisseurs', 'code')->ignore($id)],
+            'raison_sociale' => 'required|string|max:255',
+            'telephone' => 'nullable|string|max:60', 'adresse' => 'nullable|string|max:255',
+            'nif' => 'nullable|string|max:40', 'rc' => 'nullable|string|max:40', 'actif' => 'boolean',
+        ]);
+        if (empty($data['code']) && ! $id) {
+            $n = Fournisseur::count() + 1;
+            do {
+                $data['code'] = sprintf('F%03d', $n++);
+            } while (Fournisseur::where('code', $data['code'])->exists());
+        }
+        if (array_key_exists('code', $data) && empty($data['code'])) {
+            unset($data['code']);
+        }
+
+        return $data;
+    }
+}

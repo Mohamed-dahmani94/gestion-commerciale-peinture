@@ -14,6 +14,7 @@
 import { onMounted, ref as vref } from 'vue';
 import { chargerRef, ref } from '../ref';
 import { get } from '../api';
+import { t } from '../i18n';
 import EditeurTable from '../components/EditeurTable.vue';
 import TarifsGrille from '../components/TarifsGrille.vue';
 
@@ -22,7 +23,9 @@ const onglets = [
     { k: 'clients', l: 'Clients' }, { k: 'tarifs', l: 'Tarifs' }, { k: 'articles', l: 'Articles' }, { k: 'produits', l: 'Produits' },
     { k: 'couleurs', l: 'Couleurs' }, { k: 'formats', l: 'Formats' }, { k: 'composants', l: 'Emballages' },
     { k: 'fournisseurs', l: 'Fournisseurs' }, { k: 'depots', l: 'Dépôts' }, { k: 'emplacements', l: 'Emplacements' },
+    { k: 'comptes', l: 'Comptes de trésorerie' }, { k: 'categories', l: 'Catégories de dépenses' },
 ];
+const utilisateurs = vref([]);
 const commerciaux = vref([]);
 const actif = { k: 'actif', l: 'Actif', type: 'bool' };
 const opt = (liste, l) => () => liste().map((x) => ({ v: x.id, l: l(x) }));
@@ -72,6 +75,23 @@ const config = {
         colonnes: [{ k: 'code', l: 'Code' }, { k: 'raison_sociale', l: 'Nom' }, { k: 'telephone', l: 'Téléphone' }, { k: 'actif', l: 'Actif' }],
         champs: [{ k: 'code', l: 'Code', req: true }, { k: 'raison_sociale', l: 'Nom', req: true }, { k: 'telephone', l: 'Téléphone' }, { k: 'adresse', l: 'Adresse' }, { k: 'nif', l: 'NIF' }, { k: 'rc', l: 'RC' }, actif],
     },
+    comptes: {
+        url: 'ref/comptes-tresorerie',
+        colonnes: [{ k: 'code', l: 'Code' }, { k: 'nom', l: 'Nom' }, { k: 'type', l: 'Type', f: (r) => t({ caisse: 'Caisse', cheques: 'Chèques à encaisser', banque: 'Banque' }[r.type]) },
+            { k: 'usage', l: 'Par défaut pour', f: (r) => t({ especes: 'Espèces', cheque: 'Chèque', virement: 'Virement' }[r.usage] || '') }, { k: 'user', l: 'Caisse de', f: (r) => r.user?.name }, { k: 'actif', l: 'Actif' }],
+        champs: [{ k: 'code', l: 'Code', req: true }, { k: 'nom', l: 'Nom', req: true }, { k: 'nom_ar', l: 'الاسم بالعربية' },
+            { k: 'type', l: 'Type', req: true, options: [{ v: 'caisse', l: 'Caisse' }, { v: 'cheques', l: 'Chèques à encaisser' }, { v: 'banque', l: 'Banque' }] },
+            { k: 'usage', l: 'Par défaut pour', options: [{ v: 'especes', l: 'Espèces' }, { v: 'cheque', l: 'Chèque' }, { v: 'virement', l: 'Virement' }] },
+            { k: 'user_id', l: 'Caisse de (commercial / livreur)', options: () => utilisateurs.value.map((u) => ({ v: u.id, l: u.name })) },
+            { k: 'banque', l: 'Banque' }, { k: 'rib', l: 'RIB' }, { k: 'solde_initial', l: 'Solde de départ', type: 'number', step: '0.01' }, actif],
+        defauts: { actif: true, type: 'caisse', solde_initial: 0 },
+    },
+    categories: {
+        url: 'ref/categories-tresorerie',
+        colonnes: [{ k: 'nom', l: 'Nom' }, { k: 'nom_ar', l: 'الاسم بالعربية' }, { k: 'sens', l: 'Sens', f: (r) => t(r.sens === 'sortie' ? 'Dépense' : 'Recette') }, { k: 'actif', l: 'Actif' }],
+        champs: [{ k: 'nom', l: 'Nom', req: true }, { k: 'nom_ar', l: 'الاسم بالعربية' }, { k: 'sens', l: 'Sens', req: true, options: [{ v: 'sortie', l: 'Dépense' }, { v: 'entree', l: 'Recette' }] }, actif],
+        defauts: { actif: true, sens: 'sortie' },
+    },
     depots: {
         url: 'ref/depots',
         colonnes: [{ k: 'code', l: 'Code' }, { k: 'nom', l: 'Nom' }, { k: 'adresse', l: 'Adresse' }, { k: 'actif', l: 'Actif' }],
@@ -86,5 +106,5 @@ const config = {
     },
 };
 
-onMounted(async () => { await chargerRef(); commerciaux.value = await get('utilisateurs/role/commercial'); });
+onMounted(async () => { await chargerRef(); commerciaux.value = await get('utilisateurs/role/commercial'); utilisateurs.value = (await get('utilisateurs')).filter((u) => u.actif !== false); });
 </script>

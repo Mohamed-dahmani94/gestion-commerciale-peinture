@@ -20,6 +20,13 @@ class Reglement extends Model
         ];
     }
 
+    /** Tout règlement client (ou remboursement) passe aussi dans la trésorerie. */
+    protected static function booted(): void
+    {
+        static::created(fn (Reglement $r) => app(\App\Services\TresorerieService::class)->depuisReglement($r));
+    }
+
+    public function mouvement() { return $this->hasOne(MouvementTresorerie::class); }
     public function client() { return $this->belongsTo(Client::class); }
     public function user() { return $this->belongsTo(User::class); }
 }

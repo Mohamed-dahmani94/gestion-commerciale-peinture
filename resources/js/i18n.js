@@ -78,6 +78,34 @@ Object.assign(ar, {
     'Enlèvement': 'استلام من المصنع', 'Choisir un article': 'اختر مادة', 'Pas de prix pour ce format.': 'لا يوجد سعر لهذا الحجم.', 'ligne(s)': 'سطر', 'Peinture': 'الصباغة', 'Retour': 'رجوع', 'Imprimer': 'طباعة',
 });
 
+// Trésorerie, fournisseurs, soldes
+Object.assign(ar, {
+    'Finances': 'المالية', 'Trésorerie': 'الخزينة', 'Soldes': 'الأرصدة', 'Caisses, chèques et banque': 'الصناديق، الشيكات والبنك',
+    'Trésorerie totale': 'مجموع الخزينة', 'comptes': 'حسابات', 'Caisse': 'صندوق', 'Chèques à encaisser': 'شيكات للتحصيل',
+    'Nouvelle opération': 'عملية جديدة', 'Virement entre comptes': 'تحويل بين الحسابات', 'Entrées': 'المداخيل', 'Sorties': 'المصاريف',
+    'Résultat de trésorerie': 'صافي الخزينة', 'Encaissements clients': 'تحصيلات الزبائن', 'Recettes diverses': 'مداخيل أخرى', 'Apports': 'إيداعات',
+    'Paiements fournisseurs': 'دفعات الموردين', 'Dépenses': 'المصاريف', 'Remboursements clients': 'تعويضات الزبائن', 'Retraits': 'السحوبات',
+    'Dépenses par catégorie': 'المصاريف حسب النوع', 'Sur la période': 'خلال الفترة', 'Mouvements': 'الحركات', 'Tous les mouvements': 'كل الحركات',
+    'Virements': 'التحويلات', 'Aucun mouvement': 'لا توجد حركات', 'Afficher plus': 'عرض المزيد', 'Annuler ce mouvement ?': 'إلغاء هذه الحركة؟',
+    'Mois dernier': 'الشهر الماضي', 'Dépense': 'مصروف', 'Recette': 'مدخول', 'Apport': 'إيداع', 'Retrait': 'سحب', 'Payer un fournisseur': 'دفع لمورد',
+    'Choisir': 'اختر', 'doit': 'عليه', 'De': 'من', 'Vers': 'إلى', 'Payé depuis': 'مدفوع من', 'Versé sur': 'مودع في', 'Catégorie': 'النوع',
+    'Montant négatif pour diminuer le solde (écart de caisse).': 'مبلغ سالب لإنقاص الرصيد (فرق في الصندوق).', 'n° chèque, virement, facture': 'رقم الشيك، التحويل، الفاتورة',
+    'Choisissez une catégorie.': 'اختر النوع.', 'Ma caisse': 'صندوقي', 'à remettre': 'للتسليم', "Aujourd'hui": 'اليوم',
+    'Nouveau fournisseur': 'مورد جديد', 'Aucun fournisseur': 'لا يوجد مورد', 'fournisseurs': 'موردين', 'on leur doit': 'علينا لهم',
+    'Achats': 'المشتريات', 'Achat': 'شراء', 'Payé': 'مدفوع', 'Inactif': 'غير نشط', 'réceptions': 'استلامات', 'dernière le': 'آخرها في',
+    'Nom / raison sociale': 'الاسم / الشركة', 'auto si vide': 'تلقائي إذا فارغ', 'Modifier': 'تعديل', 'Modifier le fournisseur': 'تعديل المورد',
+    'Payer': 'دفع', 'Reste à payer': 'الباقي للدفع', 'Avance versée': 'تسبيق مدفوع', 'Soldé': 'مسدد', 'Relevé': 'كشف الحساب', 'Relevé de compte': 'كشف الحساب',
+    'Paiements': 'الدفعات', 'Paiement': 'دفعة', 'Pièce': 'الوثيقة', 'Libellé': 'البيان', 'Aucune opération': 'لا توجد عمليات', 'Aucune réception': 'لا يوجد استلام',
+    'Aucun paiement': 'لا توجد دفعات', 'Annuler ce paiement ?': 'إلغاء هذه الدفعة؟', 'Réf.': 'مرجع', 'Corriger le montant': 'تصحيح المبلغ', "Montant de l'achat": 'مبلغ الشراء',
+    'Valeur calculée (quantité × prix)': 'القيمة المحسوبة (الكمية × السعر)', 'Montant de la facture TTC': 'مبلغ الفاتورة TTC', 'si différent': 'إذا كان مختلفا',
+    'Ce que les clients nous doivent et ce que nous devons aux fournisseurs': 'ما يدين به الزبائن لنا وما ندين به للموردين',
+    'À recevoir des clients': 'لنا عند الزبائن', 'À payer aux fournisseurs': 'علينا للموردين', 'Position nette': 'الوضعية الصافية', 'À recevoir − à payer': 'لنا − علينا',
+    'avances': 'تسبيقات', 'avance': 'تسبيق', 'Plus gros solde': 'أكبر رصيد', 'Dernier paiement le plus ancien': 'أقدم دفعة', 'Masquer les soldes à zéro': 'إخفاء الأرصدة الصفرية',
+    'Aucun solde à afficher': 'لا توجد أرصدة', 'payé le': 'دفع في', 'aucun paiement': 'لا دفع', 'Ventes': 'المبيعات',
+    'Comptes de trésorerie': 'حسابات الخزينة', 'Catégories de dépenses': 'أنواع المصاريف', 'Par défaut pour': 'افتراضي لـ', 'Caisse de': 'صندوق',
+    'Caisse de (commercial / livreur)': 'صندوق (كومارسيال / ليفرور)', 'Solde de départ': 'الرصيد الأولي', 'Sens': 'الاتجاه', 'RIB': 'RIB',
+});
+
 export const i18n = reactive({ locale: localStorage.getItem('locale') || 'fr' });
 
 export function t(texte) {

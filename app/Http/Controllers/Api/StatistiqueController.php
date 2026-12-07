@@ -64,7 +64,7 @@ class StatistiqueController extends Controller
     private function bl(CarbonImmutable $du, CarbonImmutable $au, ?array $clients)
     {
         return BonLivraison::query()->where('bons_livraison.statut', '!=', 'annule')
-            ->whereBetween('bons_livraison.date', [$du->toDateString(), $au->toDateString()])
+            ->whereBetween('bons_livraison.date', [$du->toDateString(), $au->toDateString().' 23:59:59'])
             ->when($clients !== null, fn ($q) => $q->whereIn('bons_livraison.client_id', $clients));
     }
 
@@ -76,7 +76,7 @@ class StatistiqueController extends Controller
         $kg = (float) DB::table('bl_lignes')->joinSub((clone $bl)->select('bons_livraison.id'), 'b', 'b.id', '=', 'bl_lignes.bon_livraison_id')
             ->sum(DB::raw('bl_lignes.quantite * bl_lignes.poids_unitaire_kg'));
 
-        $periode = [$du->toDateString(), $au->toDateString()];
+        $periode = [$du->toDateString(), $au->toDateString().' 23:59:59'];
         $encaisse = (float) Reglement::whereBetween('date', $periode)->where('montant', '>', 0)
             ->when($clients !== null, fn ($q) => $q->whereIn('client_id', $clients))->sum('montant');
         $retours = (float) Retour::whereBetween('date', $periode)->whereIn('statut', ['recu', 'traite'])
@@ -139,7 +139,7 @@ class StatistiqueController extends Controller
     private function serieProduction(CarbonImmutable $du, CarbonImmutable $au, bool $parMois): array
     {
         $kg = $this->cases($du, $au, $parMois);
-        foreach (Conditionnement::whereBetween('date', [$du->toDateString(), $au->toDateString()])->get(['date', 'quantite_conditionnee_kg']) as $c) {
+        foreach (Conditionnement::whereBetween('date', [$du->toDateString(), $au->toDateString().' 23:59:59'])->get(['date', 'quantite_conditionnee_kg']) as $c) {
             $kg[$this->cle($c->date, $parMois)] += (float) $c->quantite_conditionnee_kg;
         }
 

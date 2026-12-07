@@ -60,6 +60,10 @@ class ReceptionService
                 }
             }
 
+            // Valeur de l'achat (dette envers le fournisseur) : montant saisi, sinon quantité × prix
+            $calcule = $reception->lignes()->get()->sum(fn ($l) => (float) $l->quantite_saisie * (float) $l->prix_unitaire);
+            $reception->update(['montant_ttc' => round(isset($data['montant_ttc']) && $data['montant_ttc'] !== '' ? (float) $data['montant_ttc'] : $calcule, 2)]);
+
             Journal::log('reception.creee', $reception);
 
             return $reception->load('lignes.lot');
