@@ -4,7 +4,19 @@
         <div class="no-print scroll-fin -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:px-0">
             <button v-for="o in onglets" :key="o.k" class="chip flex-none" :class="onglet === o.k && 'chip-actif'" @click="onglet = o.k; charger()">{{ t(o.l) }}</button>
         </div>
-        <div v-if="onglet !== 'synthese'" class="card flex flex-wrap gap-2">
+        <div v-if="onglet === 'mouvements'" class="card flex flex-wrap gap-2">
+            <div class="onglets w-full sm:w-auto">
+                <button v-for="o in sens" :key="o.k" type="button" :class="filtre.sens === o.k && 'actif'" @click="filtre.sens = o.k; charger()">{{ t(o.l) }}</button>
+            </div>
+            <select v-model="filtre.categorie" class="input w-auto" @change="charger">
+                <option value="">{{ t('Tout le stock') }}</option>
+                <option value="vrac">{{ t('Vrac') }}</option>
+                <option value="fini">{{ t('Produits finis') }}</option>
+                <option value="emballage">{{ t('Emballages') }}</option>
+            </select>
+            <input v-model="q" class="input min-w-40 flex-1" :placeholder="t('Lot, n° fournisseur, emballage...')" @keyup.enter="charger" />
+        </div>
+        <div v-else-if="onglet !== 'synthese'" class="card flex flex-wrap gap-2">
             <input v-model="q" class="input flex-1" :placeholder="t('Rechercher...')" @keyup.enter="charger" />
             <select v-model="depot" class="input w-auto" @change="charger">
                 <option :value="null">{{ t('Dépôt') }} : {{ t('Tous') }}</option>
@@ -14,7 +26,21 @@
 
         <div class="card overflow-x-auto">
             <p v-if="charge" class="text-sm text-slate-500">{{ t('Chargement...') }}</p>
-            <table v-else-if="onglet === 'synthese'" class="table">
+            <template v-else-if="onglet === 'synthese'">
+            <template v-if="vrac.length">
+                <h2 class="h2 mb-2">{{ t('Matière première (vrac)') }}</h2>
+                <table class="table mb-5">
+                    <thead><tr><th>{{ t('Produit') }}</th><th>{{ t('Couleur') }}</th><th class="text-end">{{ t('Lots') }}</th><th class="text-end">kg</th></tr></thead>
+                    <tbody><tr v-for="r in vrac" :key="r.article_id" class="cursor-pointer hover:bg-slate-50" @click="onglet = 'fournisseur'; q = ''; charger()">
+                        <td>{{ loc(r.produit, r.produit_ar) }}</td>
+                        <td><span class="me-1 inline-block h-3 w-3 rounded-sm ring-1 ring-slate-300" :style="{ background: r.hex || '#fff' }"></span>{{ loc(r.couleur, r.couleur_ar) }}</td>
+                        <td class="text-end tabular">{{ r.lots }}</td>
+                        <td class="text-end font-semibold tabular">{{ fmt.n(r.kg, 1) }}</td>
+                    </tr></tbody>
+                </table>
+                <h2 class="h2 mb-2">{{ t('Produits finis (bidons)') }}</h2>
+            </template>
+            <table class="table">
                 <thead><tr><th>{{ t('Produit') }}</th><th>{{ t('Couleur') }}</th><th>{{ t('Format') }}</th><th class="text-end">{{ t('Bidons') }}</th></tr></thead>
                 <tbody><tr v-for="r in lignes" :key="r.article_id + '-' + r.format_id">
                     <td>{{ loc(r.produit, r.produit_ar) }}</td>
@@ -22,6 +48,31 @@
                     <td>{{ r.format }}</td><td class="text-end font-semibold">{{ fmt.n(r.quantite, 0) }}</td>
                 </tr></tbody>
             </table>
+            </template>
+            <ul v-else-if="onglet === 'mouvements'" class="-my-1 divide-y divide-slate-100">
+                <li v-for="m in lignes" :key="m.id" class="flex items-center gap-3 py-2.5">
+                    <span class="flex size-9 flex-none items-center justify-center rounded-xl" :class="Number(m.quantite) > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'">
+                        <Icone :nom="Number(m.quantite) > 0 ? 'hausse' : 'baisse'" :size="16" />
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="truncate font-medium">
+                            {{ t(TYPES[m.type] || m.type) }}
+                            <span v-if="m.document_numero" class="font-mono text-xs text-slate-500">· {{ m.document_numero }}</span>
+                        </div>
+                        <div class="truncate text-xs text-slate-500">
+                            <router-link v-if="m.lot" :to="`/lots/${m.lot.id}`" class="lien font-mono">{{ m.lot.numero }}</router-link>
+                            <span v-if="m.lot?.article"> · {{ loc(m.lot.article.produit?.nom_fr, m.lot.article.produit?.nom_ar) }} {{ loc(m.lot.article.couleur?.nom_fr, m.lot.article.couleur?.nom_ar) }} · {{ m.lot.format?.libelle ?? t('Vrac') }}</span>
+                            <span v-if="m.composant">{{ m.composant.nom }}</span>
+                            · {{ m.emplacement?.depot?.code }}/{{ m.emplacement?.code }} · {{ fmt.date(m.created_at) }}<span v-if="m.user"> · {{ m.user.name }}</span>
+                        </div>
+                    </div>
+                    <div class="flex-none text-end font-semibold tabular" :class="Number(m.quantite) > 0 ? 'text-emerald-700' : 'text-red-700'">
+                        {{ Number(m.quantite) > 0 ? '+' : '' }}{{ fmt.n(m.quantite, m.lot?.type === 'interne' || m.composant ? 0 : 1) }}
+                        <span class="text-xs font-normal text-slate-500">{{ m.lot?.type === 'fournisseur' ? 'kg' : (m.composant ? t('pcs') : t('bidons')) }}</span>
+                    </div>
+                </li>
+                <li v-if="page.suivante" class="pt-3 text-center"><button class="btn-secondary btn-sm" @click="charger(true)">{{ t('Afficher plus') }}</button></li>
+            </ul>
             <table v-else-if="onglet === 'composant'" class="table">
                 <thead><tr><th>{{ t('Emballages') }}</th><th>{{ t('Emplacement') }}</th><th class="text-end">{{ t('Quantité') }}</th></tr></thead>
                 <tbody><tr v-for="r in lignes" :key="r.composant_id + '-' + r.emplacement_id">
@@ -63,15 +114,18 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref as vref } from 'vue';
+import { computed, onMounted, reactive, ref as vref } from 'vue';
 import { aRole, get, post } from '../api';
 import { i18n } from '../i18n';
 import { chargerRef, emplacementLibelle, ref } from '../ref';
 import Message from '../components/Message.vue';
+import { useRoute } from 'vue-router';
+
+const route = useRoute();
 
 const onglet = vref('synthese');
 const onglets = computed(() => aRole('ouvrier')
-    ? [{ k: 'synthese', l: 'Synthèse' }, { k: 'interne', l: 'Stock détaillé' }, { k: 'fournisseur', l: 'Vrac' }, { k: 'composant', l: 'Emballages' }]
+    ? [{ k: 'synthese', l: 'Synthèse' }, { k: 'fournisseur', l: 'Vrac' }, { k: 'interne', l: 'Stock détaillé' }, { k: 'composant', l: 'Emballages' }, { k: 'mouvements', l: 'Mouvements' }]
     : [{ k: 'synthese', l: 'Synthèse' }]);
 const lignes = vref([]);
 const charge = vref(false);
@@ -80,11 +134,42 @@ const depot = vref(null);
 const transfert = vref(null);
 const erreur = vref('');
 const loc = (fr, ar) => (i18n.locale === 'ar' && ar) ? ar : fr;
+const vrac = vref([]);
+const filtre = reactive({ sens: '', categorie: '' });
+const page = reactive({ n: 1, suivante: false });
+const sens = [{ k: '', l: 'Tous' }, { k: 'entrees', l: 'Entrées' }, { k: 'sorties', l: 'Sorties' }];
+const TYPES = {
+    reception: 'Réception', conditionnement_consommation: 'Conditionnement (vrac utilisé)', conditionnement_production: 'Conditionnement (bidons produits)',
+    conditionnement_emballage: 'Conditionnement (emballages)', livraison: 'Livraison', annulation_bl: 'Annulation de BL', retour_client: 'Retour client',
+    transfert_entree: 'Transfert (arrivée)', transfert_sortie: 'Transfert (départ)', inventaire: 'Inventaire', rebut: 'Rebut',
+};
 
-async function charger() {
-    charge.value = true;
+/** Vrac regroupé par article (kg disponibles, hors lots bloqués) */
+function regrouperVrac(rows) {
+    const m = new Map();
+    for (const r of rows) {
+        if (r.statut === 'bloque') continue;
+        const x = m.get(r.article_id) ?? { ...r, kg: 0, lots: new Set() };
+        x.kg += Number(r.quantite); x.lots.add(r.lot_id);
+        m.set(r.article_id, x);
+    }
+    return [...m.values()].map((x) => ({ ...x, lots: x.lots.size }));
+}
+
+async function charger(plus = false) {
+    charge.value = !plus;
     try {
-        lignes.value = onglet.value === 'synthese' ? await get('stock/synthese') : await get('stock', { type: onglet.value, q: q.value, depot_id: depot.value });
+        if (onglet.value === 'synthese') {
+            const [s, v] = await Promise.all([get('stock/synthese'), aRole('ouvrier') ? get('stock', { type: 'fournisseur' }) : []]);
+            lignes.value = s.filter((r) => Number(r.quantite) > 0); vrac.value = regrouperVrac(v);
+        } else if (onglet.value === 'mouvements') {
+            page.n = plus ? page.n + 1 : 1;
+            const r = await get('stock/mouvements', { page: page.n, q: q.value, sens: filtre.sens, categorie: filtre.categorie });
+            lignes.value = plus ? [...lignes.value, ...r.data] : r.data;
+            page.suivante = r.current_page < r.last_page;
+        } else {
+            lignes.value = await get('stock', { type: onglet.value, q: q.value, depot_id: depot.value });
+        }
     } finally { charge.value = false; }
 }
 
@@ -97,5 +182,9 @@ async function transferer() {
     } catch (e) { erreur.value = e.message; }
 }
 
-onMounted(() => { chargerRef(); charger(); });
+onMounted(() => {
+    chargerRef();
+    if (route.query.onglet) onglet.value = route.query.onglet;
+    charger();
+});
 </script>

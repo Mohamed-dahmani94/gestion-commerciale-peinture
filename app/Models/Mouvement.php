@@ -22,4 +22,6 @@ class Mouvement extends Model
 
     public function lot() { return $this->belongsTo(Lot::class); }
     public function emplacement() { return $this->belongsTo(Emplacement::class); }
+    public function composant() { return $this->belongsTo(Composant::class); }
+    public function user() { return $this->belongsTo(User::class); }
 }

@@ -106,6 +106,17 @@ Object.assign(ar, {
     'Caisse de (commercial / livreur)': 'صندوق (كومارسيال / ليفرور)', 'Solde de départ': 'الرصيد الأولي', 'Sens': 'الاتجاه', 'RIB': 'RIB',
 });
 
+
+// Stock : historique des mouvements
+Object.assign(ar, {
+    'Tout le stock': 'كل الستوك', 'Produits finis': 'المنتجات النهائية', 'Lot, n° fournisseur, emballage...': 'لوط، رقم المورد، تغليف...',
+    'Matière première (vrac)': 'المادة الأولية (سايب)', 'Produits finis (bidons)': 'المنتجات النهائية (بيدونات)', 'pcs': 'قطعة',
+    'Conditionnement (vrac utilisé)': 'تعبئة (سايب مستعمل)', 'Conditionnement (bidons produits)': 'تعبئة (بيدونات منتجة)',
+    'Conditionnement (emballages)': 'تعبئة (تغليف)', 'Annulation de BL': 'إلغاء وصل التسليم', 'Retour client': 'إرجاع زبون',
+    'Transfert (arrivée)': 'تحويل (وصول)', 'Transfert (départ)': 'تحويل (خروج)', 'Inventaire': 'الجرد', 'Rebut': 'إتلاف',
+    'Voir le stock': 'عرض الستوك',
+});
+
 export const i18n = reactive({ locale: localStorage.getItem('locale') || 'fr' });
 
 export function t(texte) {

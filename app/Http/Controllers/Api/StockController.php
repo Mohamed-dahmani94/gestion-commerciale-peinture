@@ -170,12 +170,37 @@ class StockController extends Controller
         return ['ecarts' => $ecarts];
     }
 
+    /**
+     * Historique des mouvements de stock (le plus récent d'abord).
+     * Filtres : sens=entrees|sorties, categorie=vrac|fini|emballage, type, q (lot, n° lot fournisseur, emballage), du, au, lot_id, composant_id.
+     */
     public function mouvements(Request $request)
     {
-        return Mouvement::with('lot:id,numero', 'emplacement.depot')
+        $page = Mouvement::with('lot:id,numero,type,numero_lot_fournisseur,article_id,format_id', 'lot.article.produit:id,nom_fr,nom_ar', 'lot.article.couleur:id,nom_fr,nom_ar,hex',
+            'lot.format:id,libelle', 'composant:id,code,nom', 'emplacement:id,code,type,depot_id', 'emplacement.depot:id,code', 'user:id,name')
             ->when($request->lot_id, fn ($q, $v) => $q->where('lot_id', $v))
             ->when($request->composant_id, fn ($q, $v) => $q->where('composant_id', $v))
-            ->latest('id')->paginate(100);
+            ->when($request->type, fn ($q, $v) => $q->where('type', $v))
+            ->when($request->sens === 'entrees', fn ($q) => $q->where('quantite', '>', 0))
+            ->when($request->sens === 'sorties', fn ($q) => $q->where('quantite', '<', 0))
+            ->when($request->categorie === 'emballage', fn ($q) => $q->whereNotNull('composant_id'))
+            ->when(in_array($request->categorie, ['vrac', 'fini'], true), fn ($q) => $q->whereHas('lot', fn ($l) => $l->where('type', $request->categorie === 'vrac' ? Lot::FOURNISSEUR : Lot::INTERNE)))
+            ->when($request->du, fn ($q, $v) => $q->where('created_at', '>=', $v))
+            ->when($request->au, fn ($q, $v) => $q->where('created_at', '<=', $v.' 23:59:59'))
+            ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w
+                ->whereHas('lot', fn ($l) => $l->where('numero', 'like', "%{$t}%")->orWhere('numero_lot_fournisseur', 'like', "%{$t}%"))
+                ->orWhereHas('composant', fn ($c) => $c->where('nom', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%"))))
+            ->latest('id')->paginate(50);
+
+        // Numéro du document d'origine (réception, conditionnement, BL, retour)
+        $modeles = ['Reception' => \App\Models\Reception::class, 'Conditionnement' => \App\Models\Conditionnement::class,
+            'BonLivraison' => \App\Models\BonLivraison::class, 'Retour' => \App\Models\Retour::class];
+        $numeros = collect($page->items())->groupBy('document_type')->map(function ($rows, $type) use ($modeles) {
+            return isset($modeles[$type]) ? $modeles[$type]::whereIn('id', $rows->pluck('document_id')->filter()->unique())->pluck('numero', 'id') : collect();
+        });
+        $page->getCollection()->each(fn ($m) => $m->document_numero = $m->document_type ? ($numeros[$m->document_type][$m->document_id] ?? null) : null);
+
+        return $page;
     }
 
     public function suggestions(Request $request, LivraisonService $svc)
