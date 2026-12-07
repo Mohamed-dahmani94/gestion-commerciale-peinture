@@ -1,6 +1,6 @@
 <template>
     <form class="space-y-4" @submit.prevent="enregistrer">
-        <h1 class="h1">📥 {{ t('Nouvelle réception') }}</h1>
+        <h1 class="h1">{{ t('Nouvelle réception') }}</h1>
         <div class="card grid gap-3 md:grid-cols-4">
             <div>
                 <label class="label">{{ t('Fournisseur') }}</label>
@@ -21,11 +21,11 @@
         <div v-for="(l, i) in f.lignes" :key="i" class="card space-y-3">
             <div class="flex items-center gap-2">
                 <select v-model="l.type" class="input w-auto">
-                    <option value="vrac">🪣 {{ t('Vrac') }} ({{ t('Peinture') }})</option>
-                    <option value="composant">📦 {{ t('Emballages') }}</option>
+                    <option value="vrac">{{ t('Vrac') }} ({{ t('Peinture') }})</option>
+                    <option value="composant">{{ t('Emballages') }}</option>
                 </select>
                 <span class="flex-1"></span>
-                <button type="button" class="btn-secondary btn-sm" @click="f.lignes.splice(i, 1)" :disabled="f.lignes.length === 1">✕</button>
+                <button type="button" class="btn-secondary btn-sm" @click="f.lignes.splice(i, 1)" :disabled="f.lignes.length === 1"><Icone nom="fermer" :size="16" /></button>
             </div>
             <div class="grid gap-3 md:grid-cols-4">
                 <template v-if="l.type === 'vrac'">

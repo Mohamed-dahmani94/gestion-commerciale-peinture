@@ -16,7 +16,7 @@
                 <label class="label">{{ t('Langue') }}</label>
                 <select v-model="langue" class="input"><option value="fr">Français</option><option value="ar">العربية</option><option value="fr+ar">FR + AR</option></select>
             </div>
-            <button class="btn-primary" @click="imprimer">🖨 {{ t('Imprimer les étiquettes') }}</button>
+            <button class="btn-primary" @click="imprimer"><Icone nom="imprimer" :size="16" /> {{ t('Imprimer les étiquettes') }}</button>
         </div>
 
         <component :is="'style'">{{ cssPage }}</component>

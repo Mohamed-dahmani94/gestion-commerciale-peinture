@@ -11,7 +11,7 @@
                         <template v-if="lot.numero_lot_fournisseur">{{ t('N° lot fournisseur') }} : {{ lot.numero_lot_fournisseur }} · </template>
                         {{ t('Fabriqué le') }} {{ fmt.date(lot.date_fabrication) }} · {{ t('DLU') }} {{ fmt.date(lot.dlu) || '—' }}
                     </p>
-                    <p v-if="lot.motif_blocage" class="mt-1 text-sm font-semibold text-red-700">⛔ {{ lot.motif_blocage }}</p>
+                    <p v-if="lot.motif_blocage" class="mt-1 text-sm font-semibold text-red-700"><Icone nom="bloque" :size="16" /> {{ lot.motif_blocage }}</p>
                 </div>
                 <div class="text-end">
                     <div class="text-2xl font-bold">{{ fmt.n(lot.stock) }}</div>
@@ -20,9 +20,9 @@
             </div>
 
             <div class="no-print mt-3 flex flex-wrap gap-2">
-                <router-link v-if="aRole('ouvrier')" :to="`/lots/${lot.id}/rappel`" class="btn-secondary btn-sm">🔎 {{ t('Clients concernés') }}</router-link>
-                <router-link v-if="aRole('ouvrier') && lot.type === 'interne'" :to="`/lots/${lot.id}/etiquettes`" class="btn-secondary btn-sm">🏷️ {{ t('Étiquettes') }}</router-link>
-                <button v-if="aRole('ouvrier') && lot.statut === 'disponible'" class="btn-danger btn-sm" @click="bloquer">⛔ {{ t('Bloquer') }}</button>
+                <router-link v-if="aRole('ouvrier')" :to="`/lots/${lot.id}/rappel`" class="btn-secondary btn-sm"><Icone nom="recherche" :size="16" /> {{ t('Clients concernés') }}</router-link>
+                <router-link v-if="aRole('ouvrier') && lot.type === 'interne'" :to="`/lots/${lot.id}/etiquettes`" class="btn-secondary btn-sm"><Icone nom="lots" :size="16" /> {{ t('Étiquettes') }}</router-link>
+                <button v-if="aRole('ouvrier') && lot.statut === 'disponible'" class="btn-danger btn-sm" @click="bloquer"><Icone nom="bloque" :size="16" /> {{ t('Bloquer') }}</button>
                 <button v-if="aRole() && lot.statut === 'bloque'" class="btn-success btn-sm" @click="debloquer">{{ t('Débloquer') }}</button>
             </div>
             <Message :texte="msg.texte" :type="msg.type" />

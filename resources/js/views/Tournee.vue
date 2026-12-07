@@ -1,8 +1,8 @@
 <template>
     <div class="space-y-3">
         <div class="flex items-center gap-2">
-            <h1 class="h1 flex-1">🚚 {{ t('Mes livraisons') }}</h1>
-            <button class="btn-secondary btn-sm" :disabled="!etat.enLigne" @click="synchroniser">🔄</button>
+            <h1 class="h1 flex-1">{{ t('Mes livraisons') }}</h1>
+            <button class="btn-secondary btn-sm" :disabled="!etat.enLigne" @click="synchroniser"><Icone nom="sync" :size="16" /> </button>
         </div>
         <p class="text-xs text-slate-500">{{ t('Dernière mise à jour') }} : {{ etat.derniereMaj ? new Date(etat.derniereMaj).toLocaleString('fr-FR') : '—' }}</p>
 
@@ -11,7 +11,7 @@
                 <div class="flex-1">
                     <div class="font-bold">{{ b.numero }} — {{ client(b.client_id)?.nom }}</div>
                     <div class="text-sm">{{ client(b.client_id)?.adresse }} {{ client(b.client_id)?.wilaya }}</div>
-                    <a v-if="client(b.client_id)?.telephone" :href="`tel:${client(b.client_id).telephone}`" class="text-sm text-blue-800 underline">📞 {{ client(b.client_id).telephone }}</a>
+                    <a v-if="client(b.client_id)?.telephone" :href="`tel:${client(b.client_id).telephone}`" class="lien text-sm"><Icone nom="telephone" :size="16" /> {{ client(b.client_id).telephone }}</a>
                 </div>
                 <div class="text-end text-sm font-semibold">{{ fmt.da(b.total_ttc) }}</div>
             </div>
@@ -22,13 +22,13 @@
                 <label class="label">{{ t('Signature du client') }}</label>
                 <SignaturePad v-model="signature" />
                 <div class="flex gap-2">
-                    <button class="btn-success flex-1" @click="confirmer(b)">✓ {{ t('Valider') }}</button>
+                    <button class="btn-success flex-1" @click="confirmer(b)"><Icone nom="ok" :size="16" /> {{ t('Valider') }}</button>
                     <button class="btn-secondary" @click="enCours = null">{{ t('Annuler') }}</button>
                 </div>
             </div>
             <div v-else class="flex gap-2">
-                <button class="btn-success flex-1" @click="enCours = b.id; signature = null">✓ {{ t('Confirmer la livraison') }}</button>
-                <router-link :to="`/encaissement?client=${b.client_id}`" class="btn-secondary">💵</router-link>
+                <button class="btn-success flex-1" @click="enCours = b.id; signature = null"><Icone nom="ok" :size="16" /> {{ t('Confirmer la livraison') }}</button>
+                <router-link :to="`/encaissement?client=${b.client_id}`" class="btn-secondary"><Icone nom="encaissement" :size="16" /> </router-link>
                 <router-link :to="`/retours/nouveau?client=${b.client_id}`" class="btn-secondary">↩️</router-link>
             </div>
         </div>

@@ -1,8 +1,8 @@
 <template>
     <div v-if="bl" class="space-y-4">
         <div class="no-print flex flex-wrap gap-2">
-            <button class="btn-secondary" @click="imprimer">🖨 {{ t('Imprimer le BL') }}</button>
-            <button v-if="peutLivrer" class="btn-success" @click="livraison = true">✓ {{ bl.mode_livraison === 'enlevement' ? t('Enlèvement à l\'usine') : t('Confirmer la livraison') }}</button>
+            <button class="btn-secondary" @click="imprimer"><Icone nom="imprimer" :size="16" /> {{ t('Imprimer le BL') }}</button>
+            <button v-if="peutLivrer" class="btn-success" @click="livraison = true"><Icone nom="ok" :size="16" /> {{ bl.mode_livraison === 'enlevement' ? t('Enlèvement à l\'usine') : t('Confirmer la livraison') }}</button>
             <button v-if="aRole('ouvrier') && bl.statut === 'prepare'" class="btn-danger" @click="annuler">{{ t('Annuler') }}</button>
         </div>
         <Message :texte="erreur" />
@@ -41,7 +41,7 @@
             <div class="mt-6 grid grid-cols-2 gap-4 text-sm">
                 <div>{{ d('Livreur', 'الموزع') }} : {{ bl.livreur?.name }}</div>
                 <div class="h-20 border-t pt-1">{{ d('Signature et cachet du client', 'توقيع وختم الزبون') }}
-                    <div v-if="bl.statut === 'livre'" class="text-xs text-emerald-700">✓ {{ d('Livré le', 'سُلّم في') }} {{ new Date(bl.livre_le).toLocaleString('fr-FR') }}</div>
+                    <div v-if="bl.statut === 'livre'" class="text-xs text-emerald-700"><Icone nom="ok" :size="16" /> {{ d('Livré le', 'سُلّم في') }} {{ new Date(bl.livre_le).toLocaleString('fr-FR') }}</div>
                 </div>
             </div>
             <PiedSociete />
@@ -55,7 +55,7 @@
         <!-- Confirmation de livraison -->
         <div v-if="livraison" class="fixed inset-0 z-30 flex items-end justify-center bg-black/40 p-3 md:items-center" @click.self="livraison = false">
             <div class="card w-full max-w-md space-y-3">
-                <h2 class="h2">✓ {{ t('Confirmer la livraison') }} — {{ bl.numero }}</h2>
+                <h2 class="h2"><Icone nom="ok" :size="16" /> {{ t('Confirmer la livraison') }} — {{ bl.numero }}</h2>
                 <div><label class="label">{{ t('Signature du client') }}</label><SignaturePad v-model="signature" /></div>
                 <div v-if="etat.enLigne"><label class="label">{{ t('Photo') }}</label><input type="file" accept="image/*" capture="environment" class="input" @change="photo = $event.target.files[0]" /></div>
                 <div class="flex gap-2"><button class="btn-success flex-1" :disabled="envoi" @click="confirmer">{{ t('Valider') }}</button><button class="btn-secondary" @click="livraison = false">{{ t('Annuler') }}</button></div>

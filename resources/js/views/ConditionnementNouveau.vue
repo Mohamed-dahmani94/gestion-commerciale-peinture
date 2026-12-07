@@ -1,7 +1,7 @@
 <template>
     <div v-if="resultat" class="space-y-4">
         <div class="card">
-            <h1 class="h1">✅ {{ resultat.numero }}</h1>
+            <h1 class="h1">{{ resultat.numero }}</h1>
             <p class="text-sm">{{ t('Total pris') }} {{ fmt.n(resultat.quantite_consommee_kg) }} kg · {{ t('Total conditionné') }} {{ fmt.n(resultat.quantite_conditionnee_kg) }} kg · {{ t('Perte') }} <b>{{ fmt.n(resultat.perte_kg) }} kg</b></p>
         </div>
         <div class="card">
@@ -10,7 +10,7 @@
                 <tbody>
                     <tr v-for="l in resultat.lots" :key="l.id">
                         <td class="font-semibold">{{ l.numero }}</td><td>{{ l.format?.libelle }} ({{ fmt.n(l.poids_unitaire_kg) }} kg)</td><td>{{ fmt.n(l.quantite_initiale, 0) }}</td>
-                        <td><router-link :to="`/lots/${l.id}/etiquettes`" class="btn-primary btn-sm">🏷️ {{ t('Imprimer les étiquettes') }}</router-link></td>
+                        <td><router-link :to="`/lots/${l.id}/etiquettes`" class="btn-primary btn-sm"><Icone nom="lots" :size="16" /> {{ t('Imprimer les étiquettes') }}</router-link></td>
                     </tr>
                 </tbody>
             </table>
@@ -19,7 +19,7 @@
     </div>
 
     <form v-else class="space-y-4" @submit.prevent="enregistrer">
-        <h1 class="h1">🪣 {{ t('Nouveau conditionnement') }}</h1>
+        <h1 class="h1">{{ t('Nouveau conditionnement') }}</h1>
         <div class="card grid gap-3 md:grid-cols-3">
             <div class="md:col-span-2">
                 <label class="label">{{ t('Article') }}</label>
@@ -58,7 +58,7 @@
                 </select>
                 <div class="flex items-center gap-2">
                     <span class="text-sm font-semibold">{{ fmt.n(poids(o) * (o.quantite || 0)) }} kg</span>
-                    <button type="button" class="btn-secondary btn-sm" :disabled="f.sorties.length === 1" @click="f.sorties.splice(i, 1)">✕</button>
+                    <button type="button" class="btn-secondary btn-sm" :disabled="f.sorties.length === 1" @click="f.sorties.splice(i, 1)"><Icone nom="fermer" :size="16" /></button>
                 </div>
             </div>
             <button type="button" class="btn-secondary btn-sm" @click="ajouterSortie">+ {{ t('Format') }}</button>

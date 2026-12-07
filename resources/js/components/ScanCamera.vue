@@ -3,7 +3,7 @@
         <div v-show="actif" :id="id" class="overflow-hidden rounded-lg bg-black"></div>
         <div class="flex gap-2">
             <button type="button" class="btn-primary flex-1" @click="actif ? arreter() : demarrer()">
-                📷 {{ actif ? t('Fermer') : t('Scanner') }}
+                <Icone nom="scan" :size="16" /> {{ actif ? t('Fermer') : t('Scanner') }}
             </button>
         </div>
         <form class="flex gap-2" @submit.prevent="emit('code', saisie.trim()); saisie = ''">

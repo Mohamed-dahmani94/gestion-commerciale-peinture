@@ -7,6 +7,7 @@ const v = (n) => () => import(`./views/${n}.vue`);
 export const routes = [
     { path: '/connexion', name: 'connexion', component: v('Connexion'), meta: { public: true } },
     { path: '/', name: 'accueil', component: v('Accueil') },
+    { path: '/statistiques', name: 'statistiques', component: v('Statistiques'), meta: { roles: ['commercial'] } },
     { path: '/scan', name: 'scan', component: v('Scan') },
     { path: '/lots/:id', name: 'lot', component: v('LotFiche'), props: true },
     { path: '/lots/:id/rappel', name: 'rappel', component: v('Rappel'), props: true, meta: { roles: ['ouvrier'] } },

@@ -1,7 +1,7 @@
 <template>
     <div v-if="r" class="space-y-4">
         <div class="card">
-            <h1 class="h1">↩️ {{ r.numero }} <StatutBadge :statut="r.statut" /></h1>
+            <h1 class="h1">{{ r.numero }} <StatutBadge :statut="r.statut" /></h1>
             <p class="text-sm"><b>{{ r.client.nom }}</b> · {{ fmt.date(r.date) }} · {{ fmt.da(r.montant_ttc) }}
                 <span v-if="r.mode_remboursement"> · {{ libMode[r.mode_remboursement] }}</span></p>
             <p v-if="r.motif" class="text-sm text-slate-600">{{ t('Motif') }} : {{ r.motif }}</p>
@@ -25,7 +25,7 @@
                 <thead><tr><th>{{ t('Lot') }}</th><th>{{ t('Article') }}</th><th>{{ t('Quantité') }}</th><th>{{ t('Montant') }}</th><th>{{ t('Statut') }}</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="l in r.lignes" :key="l.id">
-                        <td><router-link :to="`/lots/${l.lot.id}`" class="underline">{{ l.lot.numero }}</router-link></td>
+                        <td><router-link :to="`/lots/${l.lot.id}`" class="lien">{{ l.lot.numero }}</router-link></td>
                         <td>{{ articleLibelle(l.lot.article) }} {{ l.lot.format?.libelle }}</td>
                         <td>{{ l.quantite }}</td><td>{{ fmt.da(l.montant_ttc) }}</td><td><StatutBadge :statut="l.decision" /></td>
                         <td>

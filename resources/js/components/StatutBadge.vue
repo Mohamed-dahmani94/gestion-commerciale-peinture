@@ -6,9 +6,9 @@ import { t } from '../i18n';
 defineProps({ statut: String });
 const c = {
     disponible: 'bg-emerald-100 text-emerald-800', bloque: 'bg-red-100 text-red-800',
-    validee: 'bg-blue-100 text-blue-800', en_attente_validation: 'bg-amber-100 text-amber-900', preparee: 'bg-emerald-100 text-emerald-800', annulee: 'bg-slate-200 text-slate-600',
-    prepare: 'bg-blue-100 text-blue-800', livre: 'bg-emerald-100 text-emerald-800', annule: 'bg-slate-200 text-slate-600',
-    declare: 'bg-amber-100 text-amber-900', recu: 'bg-blue-100 text-blue-800', traite: 'bg-emerald-100 text-emerald-800',
+    validee: 'bg-brand-100 text-brand-800', en_attente_validation: 'bg-amber-100 text-amber-900', preparee: 'bg-emerald-100 text-emerald-800', annulee: 'bg-slate-200 text-slate-600',
+    prepare: 'bg-brand-100 text-brand-800', livre: 'bg-emerald-100 text-emerald-800', annule: 'bg-slate-200 text-slate-600',
+    declare: 'bg-amber-100 text-amber-900', recu: 'bg-brand-100 text-brand-800', traite: 'bg-emerald-100 text-emerald-800',
     en_attente: 'bg-amber-100 text-amber-900', remis_en_stock: 'bg-emerald-100 text-emerald-800', rebut: 'bg-red-100 text-red-800',
 };
 const l = {

@@ -1,7 +1,7 @@
 <template>
     <div class="space-y-3">
         <div class="flex items-center gap-2">
-            <h1 class="h1 flex-1">👥 {{ t('Clients') }}</h1>
+            <h1 class="h1 flex-1">{{ t('Clients') }}</h1>
             <button v-if="auth.user.droits.peut_creer_client" class="btn-primary" @click="nouveau = { nom: '', telephone: '', adresse: '', wilaya: '', nif: '', rc: '' }">+ {{ t('Nouveau client') }}</button>
         </div>
         <input v-model="q" class="input" :placeholder="t('Rechercher...')" />

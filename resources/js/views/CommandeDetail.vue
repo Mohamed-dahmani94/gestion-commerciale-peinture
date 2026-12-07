@@ -3,14 +3,14 @@
         <div class="card">
             <div class="flex flex-wrap items-center gap-2">
                 <h1 class="h1 flex-1">{{ c.numero }} <StatutBadge :statut="c.statut" /></h1>
-                <button v-if="aRole() && c.statut === 'en_attente_validation'" class="btn-success btn-sm" @click="action('valider')">✓ {{ t('Valider') }}</button>
+                <button v-if="aRole() && c.statut === 'en_attente_validation'" class="btn-success btn-sm" @click="action('valider')"><Icone nom="ok" :size="16" /> {{ t('Valider') }}</button>
                 <router-link v-if="aRole('ouvrier') && c.statut === 'validee'" :to="`/commandes/${c.id}/preparer`" class="btn-primary btn-sm">{{ t('Préparer') }}</router-link>
                 <button v-if="aRole('commercial') && ['validee', 'en_attente_validation'].includes(c.statut)" class="btn-danger btn-sm" @click="action('annuler')">{{ t('Annuler') }}</button>
             </div>
             <p class="text-sm"><b>{{ c.client.nom }}</b> · {{ c.client.telephone }} · {{ fmt.date(c.date) }} · {{ c.commercial?.name }}</p>
             <p class="text-sm">{{ c.mode_livraison === 'enlevement' ? t('Enlèvement à l\'usine') : t('Livraison') }} · {{ c.a_facturer ? t('À facturer') : t('Sans facture') }}
-                <span v-if="c.saisie_hors_ligne" class="badge bg-slate-100">📴 {{ t('Hors ligne') }}</span></p>
-            <p v-if="c.motif_attente" class="text-sm font-semibold text-amber-800">⚠ {{ c.motif_attente }}</p>
+                <span v-if="c.saisie_hors_ligne" class="badge bg-slate-100"><Icone nom="horsligne" :size="16" /> {{ t('Hors ligne') }}</span></p>
+            <p v-if="c.motif_attente" class="text-sm font-semibold text-amber-800"><Icone nom="alerte" :size="16" /> {{ c.motif_attente }}</p>
             <p v-if="c.notes" class="text-sm text-slate-600">{{ c.notes }}</p>
             <Message :texte="erreur" />
         </div>
@@ -29,7 +29,7 @@
         <div v-if="c.bons_livraison.length" class="card">
             <h2 class="h2 mb-2">{{ t('Bons de livraison') }}</h2>
             <div v-for="b in c.bons_livraison" :key="b.id" class="text-sm">
-                <router-link :to="`/bl/${b.id}`" class="underline">{{ b.numero }}</router-link> · {{ fmt.date(b.date) }} <StatutBadge :statut="b.statut" />
+                <router-link :to="`/bl/${b.id}`" class="lien">{{ b.numero }}</router-link> · {{ fmt.date(b.date) }} <StatutBadge :statut="b.statut" />
             </div>
         </div>
     </div>

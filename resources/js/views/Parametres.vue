@@ -1,8 +1,8 @@
 <template>
     <div class="space-y-3">
-        <h1 class="h1">⚙️ {{ t('Paramètres') }}</h1>
-        <div class="flex flex-wrap gap-1">
-            <button v-for="o in onglets" :key="o.k" class="btn-sm" :class="onglet === o.k ? 'btn-primary' : 'btn-secondary'" @click="onglet = o.k">{{ t(o.l) }}</button>
+        <h1 class="h1">{{ t('Paramètres') }}</h1>
+        <div class="scroll-fin -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:px-0">
+            <button v-for="o in onglets" :key="o.k" class="chip flex-none" :class="onglet === o.k && 'chip-actif'" @click="onglet = o.k">{{ t(o.l) }}</button>
         </div>
 
         <TarifsGrille v-if="onglet === 'tarifs'" />

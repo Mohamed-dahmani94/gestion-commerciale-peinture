@@ -76,6 +76,7 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
 
         Route::get('lots/{lot}/etiquette', [LotController::class, 'etiquette']);
     });
+    Route::get('statistiques', [\App\Http\Controllers\Api\StatistiqueController::class, 'index'])->middleware('role:commercial');
     Route::get('stock/synthese', [StockController::class, 'synthese'])->middleware('role:commercial,ouvrier');
 
     // Lots et traçabilité (consultation pour tous, blocage : admin et ouvrier)

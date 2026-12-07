@@ -1,7 +1,7 @@
 <template>
     <div class="space-y-3">
         <div class="flex items-center gap-2">
-            <h1 class="h1 flex-1">📥 {{ t('Réceptions') }}</h1>
+            <h1 class="h1 flex-1">{{ t('Réceptions') }}</h1>
             <router-link to="/receptions/nouvelle" class="btn-primary">+ {{ t('Nouvelle réception') }}</router-link>
         </div>
         <div class="card overflow-x-auto">
@@ -18,12 +18,12 @@
                             <td colspan="6" class="bg-slate-50">
                                 <div v-for="l in ouvert.lignes" :key="l.id" class="py-1 text-sm">
                                     <template v-if="l.type === 'vrac'">
-                                        <router-link :to="`/lots/${l.lot_id}`" class="font-semibold underline">{{ l.lot?.numero }}</router-link>
+                                        <router-link :to="`/lots/${l.lot_id}`" class="lien font-semibold">{{ l.lot?.numero }}</router-link>
                                         {{ articleLibelle(l.article) }} — {{ l.lot?.numero_lot_fournisseur }} — {{ fmt.n(l.quantite) }} kg
                                         <span v-if="l.unite === 'L'" class="text-slate-500">({{ fmt.n(l.quantite_saisie) }} L)</span>
                                         <span class="text-slate-500">{{ l.conditionnement_fournisseur }} {{ l.nb_colis ? '× ' + l.nb_colis : '' }}</span>
                                     </template>
-                                    <template v-else>📦 {{ l.composant?.nom }} × {{ fmt.n(l.quantite, 0) }}</template>
+                                    <template v-else><Icone nom="colis" :size="16" /> {{ l.composant?.nom }} × {{ fmt.n(l.quantite, 0) }}</template>
                                 </div>
                             </td>
                         </tr>

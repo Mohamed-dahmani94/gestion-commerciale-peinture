@@ -56,13 +56,19 @@ class DemoSeeder extends Seeder
         }
 
         $fourn = Fournisseur::firstOrCreate(['code' => 'F001'], ['raison_sociale' => 'Fournisseur Résines SARL', 'telephone' => '0550 00 00 00']);
-        foreach ([['C00001', 'Quincaillerie El Amel', 'Sétif'], ['C00002', 'Droguerie Nour', 'Alger'], ['C00003', 'Entreprise Bâtir', 'Oran']] as [$code, $nom, $wilaya]) {
-            Client::firstOrCreate(['code' => $code], ['uuid' => (string) Str::uuid(), 'nom' => $nom, 'wilaya' => $wilaya, 'telephone' => '0661 00 00 0'.substr($code, -1), 'commercial_id' => $com->id, 'plafond_credit' => 500000]);
+        $clients = [
+            ['C00001', 'Quincaillerie El Amel', 'Sétif', true], ['C00002', 'Droguerie Nour', 'Alger', true], ['C00003', 'Entreprise Bâtir', 'Oran', true],
+            ['C00004', 'Déco Maison Benali', 'Blida', true], ['C00005', 'SARL Batimed', 'Béjaïa', false], ['C00006', 'Peintures du Sahel', 'Biskra', true],
+            ['C00007', 'Quincaillerie Ennour', 'Tizi Ouzou', false], ['C00008', 'EURL Couleurs & Co', 'Constantine', true],
+        ];
+        foreach ($clients as [$code, $nom, $wilaya, $aCom]) {
+            Client::firstOrCreate(['code' => $code], ['uuid' => (string) Str::uuid(), 'nom' => $nom, 'wilaya' => $wilaya, 'telephone' => '0661 00 00 0'.substr($code, -1), 'commercial_id' => $aCom ? $com->id : null, 'plafond_credit' => 2000000]);
         }
 
         if (\App\Models\Lot::exists()) {
             return;
         }
+        $this->call(DemoHistoriqueSeeder::class);
         auth()->login($admin);
         $vrac = Emplacement::where('code', 'VRAC')->first();
         $a1 = Emplacement::where('code', 'A1')->first();

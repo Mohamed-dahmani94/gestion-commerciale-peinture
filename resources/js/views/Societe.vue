@@ -1,6 +1,6 @@
 <template>
     <form class="mx-auto max-w-3xl space-y-4" @submit.prevent="enregistrer">
-        <h1 class="h1">🏢 {{ t('Entreprise') }}</h1>
+        <h1 class="h1">{{ t('Entreprise') }}</h1>
         <p class="text-sm text-slate-600">{{ t('Ces informations et le logo apparaissent sur tous les documents imprimés : bons de livraison, factures, étiquettes.') }}</p>
 
         <div class="card space-y-3">

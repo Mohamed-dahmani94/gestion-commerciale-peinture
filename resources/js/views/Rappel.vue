@@ -2,11 +2,11 @@
     <div v-if="d" class="space-y-4">
         <div class="card">
             <div class="flex flex-wrap items-center gap-2">
-                <h1 class="h1 flex-1">🔎 {{ t('Rappel de lot') }} {{ d.lot.numero }}
+                <h1 class="h1 flex-1">{{ t('Rappel de lot') }} {{ d.lot.numero }}
                     <span v-if="d.lot.numero_lot_fournisseur" class="text-base font-normal text-slate-500">({{ d.lot.numero_lot_fournisseur }})</span>
                 </h1>
-                <button class="btn-secondary btn-sm no-print" @click="exporter">⬇ {{ t('Exporter (CSV)') }}</button>
-                <button class="btn-secondary btn-sm no-print" @click="print()">🖨 {{ t('Imprimer') }}</button>
+                <button class="btn-secondary btn-sm no-print" @click="exporter"><Icone nom="telecharger" :size="16" /> {{ t('Exporter (CSV)') }}</button>
+                <button class="btn-secondary btn-sm no-print" @click="print()"><Icone nom="imprimer" :size="16" /> {{ t('Imprimer') }}</button>
             </div>
             <p class="text-sm">{{ d.lot.produit }} — {{ d.lot.couleur }} · <StatutBadge :statut="d.lot.statut" /></p>
             <p class="mt-2 text-lg font-bold">{{ d.nb_clients }} {{ t('Clients concernés') }}</p>
@@ -19,12 +19,12 @@
                 <tbody>
                     <tr v-for="c in d.clients" :key="c.client_id">
                         <td><b>{{ c.nom }}</b><div class="text-xs text-slate-500">{{ c.code }} · {{ c.adresse }}</div></td>
-                        <td><a v-if="c.telephone" :href="`tel:${c.telephone}`" class="text-blue-800 underline">{{ c.telephone }}</a></td>
+                        <td><a v-if="c.telephone" :href="`tel:${c.telephone}`" class="lien">{{ c.telephone }}</a></td>
                         <td class="font-semibold">{{ c.quantite_bidons }}</td>
                         <td>{{ fmt.n(c.quantite_kg) }}</td>
                         <td class="text-xs">
                             <div v-for="l in c.livraisons" :key="l.bl_id + l.lot">
-                                <router-link :to="`/bl/${l.bl_id}`" class="underline">{{ l.bl_numero }}</router-link> {{ fmt.date(l.date) }} · {{ l.lot }} × {{ l.quantite }}
+                                <router-link :to="`/bl/${l.bl_id}`" class="lien">{{ l.bl_numero }}</router-link> {{ fmt.date(l.date) }} · {{ l.lot }} × {{ l.quantite }}
                             </div>
                             <div v-for="r in c.retours" :key="r.numero" class="text-amber-800">↩ {{ r.numero }} · {{ r.lot_numero }} × {{ r.quantite }}</div>
                         </td>

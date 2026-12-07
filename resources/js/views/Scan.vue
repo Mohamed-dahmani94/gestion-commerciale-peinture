@@ -1,6 +1,6 @@
 <template>
     <div class="mx-auto max-w-md space-y-3">
-        <h1 class="h1">📷 {{ t('Scanner un lot') }}</h1>
+        <h1 class="h1">{{ t('Scanner un lot') }}</h1>
         <div class="card"><ScanCamera @code="ouvrir" /></div>
         <Message :texte="erreur" />
     </div>

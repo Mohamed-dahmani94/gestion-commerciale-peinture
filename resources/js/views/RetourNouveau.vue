@@ -1,6 +1,6 @@
 <template>
     <form class="mx-auto max-w-2xl space-y-3" @submit.prevent="enregistrer">
-        <h1 class="h1">↩️ {{ t('Nouveau retour') }}</h1>
+        <h1 class="h1">{{ t('Nouveau retour') }}</h1>
         <div class="card space-y-3">
             <div>
                 <label class="label">{{ t('Client') }}</label>

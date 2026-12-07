@@ -54,6 +54,30 @@ const ar = {
     'Ces informations et le logo apparaissent sur tous les documents imprimés : bons de livraison, factures, étiquettes.': 'هذه المعلومات والشعار تظهر في كل الوثائق المطبوعة: وصولات التسليم، الفواتير، الملصقات.',
 };
 
+// Tableau de bord, statistiques et nouvelle interface
+Object.assign(ar, {
+    'Tableau de bord': 'لوحة القيادة', 'Statistiques': 'الإحصائيات', 'Synchronisation': 'المزامنة', 'Plus': 'المزيد',
+    'Production': 'الإنتاج', 'Ventes': 'المبيعات', 'Administration': 'الإدارة', 'Gestion commerciale': 'التسيير التجاري',
+    'Bonjour': 'مرحبا', 'Ce mois-ci': 'هذا الشهر', 'Tout voir': 'عرض الكل', 'vs période précédente': 'مقارنة بالفترة السابقة',
+    'Scanner un lot': 'سكان لوط', 'Préparer les commandes': 'تحضير الطلبيات', 'Commandes à traiter': 'طلبيات للمعالجة',
+    'Rien à préparer pour le moment': 'لا شيء للتحضير حاليا', 'seuil': 'الحد',
+    "Chiffre d'affaires TTC": 'رقم الأعمال TTC', 'Encaissements': 'المداخيل', 'Quantité vendue': 'الكمية المباعة',
+    'Créances clients': 'ديون الزبائن', 'Créances': 'الديون', 'clients': 'زبائن', "clients doivent de l'argent": 'زبائن عليهم ديون',
+    'Ventes des 30 derniers jours': 'مبيعات آخر 30 يوم', 'Montant TTC des BL, avec et sans facture': 'مبلغ وصولات التسليم، بفاتورة وبدون فاتورة',
+    'Avec facture': 'بفاتورة', 'Avec ou sans facture': 'بفاتورة أو بدون', "Part du chiffre d'affaires": 'حصة من رقم الأعمال',
+    'du CA': 'من رقم الأعمال', 'Perte au conditionnement': 'الضياع في التعبئة', 'conditionnés': 'معبأة', 'Kilos conditionnés': 'الكيلوغرامات المعبأة',
+    'Meilleurs clients': 'أحسن الزبائن', 'Articles les plus vendus': 'المواد الأكثر مبيعا', "Chiffre d'affaires TTC sur la période": 'رقم الأعمال TTC خلال الفترة',
+    'Ventes par format': 'المبيعات حسب الحجم', 'Kilos vendus': 'الكيلوغرامات المباعة', 'Par commercial': 'حسب الكومارسيال',
+    "Chiffre d'affaires de son portefeuille clients": 'رقم أعمال زبائنه', 'Sans commercial': 'بدون كومارسيال',
+    "Ce que chaque client doit aujourd'hui": 'ما يدين به كل زبون اليوم', 'Barre rouge : plafond de crédit dépassé': 'الخط الأحمر: تجاوز سقف الكريدي',
+    'Aucune donnée sur la période': 'لا توجد بيانات في هذه الفترة', 'Voir le tableau': 'عرض الجدول', 'Voir le graphique': 'عرض المنحنى', 'Période': 'الفترة',
+    'par jour': 'حسب اليوم', 'par mois': 'حسب الشهر', 'comparé à': 'مقارنة مع',
+    '7 jours': '7 أيام', '30 jours': '30 يوم', 'Ce mois': 'هذا الشهر', '3 mois': '3 أشهر', 'Cette année': 'هذه السنة', '12 mois': '12 شهر',
+    'Entrez vos identifiants pour continuer.': 'أدخل معلوماتك للمتابعة.', 'Fonctionne aussi sans réseau, une fois connecté.': 'يخدم حتى بلا ريزو بعد الدخول.',
+    'erreur(s)': 'خطأ', 'Plafond dépassé': 'تجاوز السقف', 'Changer': 'تغيير', 'Nom, code ou téléphone': 'الاسم، الرمز أو الهاتف', 'Aucun client': 'لا يوجد زبون',
+    'Enlèvement': 'استلام من المصنع', 'Choisir un article': 'اختر مادة', 'Pas de prix pour ce format.': 'لا يوجد سعر لهذا الحجم.', 'ligne(s)': 'سطر', 'Peinture': 'الصباغة', 'Retour': 'رجوع', 'Imprimer': 'طباعة',
+});
+
 export const i18n = reactive({ locale: localStorage.getItem('locale') || 'fr' });
 
 export function t(texte) {
@@ -78,10 +102,23 @@ export function articleLibelle(a) {
     return `${nom(a.produit)} — ${nom(a.couleur)}`;
 }
 
+// En arabe, un montant « 12 500 DA » doit rester d'un bloc, de gauche à droite (isolation Unicode)
+const iso = (txt) => (i18n.locale === 'ar' ? `\u2066${txt}\u2069` : txt);
+
 export const fmt = {
+    da: (v) => iso(fmtBrut.da(v)),
+    n: (v, d = 3) => fmtBrut.n(v, d),
+    date: (v) => fmtBrut.date(v),
+    da0: (v) => iso(fmtBrut.da0(v)),
+};
+
+/** Formats sans isolation (exports CSV, calculs d'affichage). */
+export const fmtBrut = {
     da: (v) => new Intl.NumberFormat('fr-DZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' DA',
     n: (v, d = 3) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: d }).format(Number(v || 0)),
     date: (v) => v ? new Date(v).toLocaleDateString('fr-FR') : '',
+    // montant arrondi au dinar, pour les tableaux de bord
+    da0: (v) => new Intl.NumberFormat('fr-DZ', { maximumFractionDigits: 0 }).format(Math.round(Number(v || 0))) + ' DA',
 };
 
 setLocale(i18n.locale);

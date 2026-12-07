@@ -1,8 +1,8 @@
 <template>
     <div class="space-y-3">
-        <h1 class="h1">📦 {{ t('Stock') }}</h1>
-        <div class="no-print flex flex-wrap gap-1">
-            <button v-for="o in onglets" :key="o.k" class="btn-sm" :class="onglet === o.k ? 'btn-primary' : 'btn-secondary'" @click="onglet = o.k; charger()">{{ t(o.l) }}</button>
+        <h1 class="h1">{{ t('Stock') }}</h1>
+        <div class="no-print scroll-fin -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:px-0">
+            <button v-for="o in onglets" :key="o.k" class="chip flex-none" :class="onglet === o.k && 'chip-actif'" @click="onglet = o.k; charger()">{{ t(o.l) }}</button>
         </div>
         <div v-if="onglet !== 'synthese'" class="card flex flex-wrap gap-2">
             <input v-model="q" class="input flex-1" :placeholder="t('Rechercher...')" @keyup.enter="charger" />
@@ -32,7 +32,7 @@
             <table v-else class="table">
                 <thead><tr><th>{{ t('Lot') }}</th><th>{{ t('Article') }}</th><th>{{ t('Format') }}</th><th>{{ t('Emplacement') }}</th><th>{{ t('DLU') }}</th><th class="text-end">{{ onglet === 'fournisseur' ? 'kg' : t('Bidons') }}</th><th class="no-print"></th></tr></thead>
                 <tbody><tr v-for="r in lignes" :key="r.lot_id + '-' + r.emplacement_id" :class="r.statut === 'bloque' ? 'bg-red-50' : (r.type_emplacement === 'quarantaine' ? 'bg-amber-50' : '')">
-                    <td><router-link :to="`/lots/${r.lot_id}`" class="font-semibold underline">{{ r.lot }}</router-link><div v-if="r.numero_lot_fournisseur" class="text-xs text-slate-500">{{ r.numero_lot_fournisseur }}</div></td>
+                    <td><router-link :to="`/lots/${r.lot_id}`" class="lien font-semibold">{{ r.lot }}</router-link><div v-if="r.numero_lot_fournisseur" class="text-xs text-slate-500">{{ r.numero_lot_fournisseur }}</div></td>
                     <td>{{ loc(r.produit, r.produit_ar) }} — {{ loc(r.couleur, r.couleur_ar) }}</td>
                     <td>{{ r.format ?? t('Vrac') }}</td>
                     <td>{{ r.depot }}/{{ r.emplacement }}<span v-if="r.type_emplacement === 'quarantaine'" class="text-xs text-amber-800"> ({{ t('Quarantaine') }})</span></td>

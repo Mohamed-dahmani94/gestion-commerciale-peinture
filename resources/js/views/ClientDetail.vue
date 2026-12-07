@@ -2,10 +2,10 @@
     <div v-if="c" class="space-y-4">
         <div class="card">
             <h1 class="h1">{{ c.nom }} <span class="text-sm text-slate-500">{{ c.code }}</span></h1>
-            <p class="text-sm"><a v-if="c.telephone" :href="`tel:${c.telephone}`" class="text-blue-800 underline">📞 {{ c.telephone }}</a> · {{ c.adresse }} {{ c.wilaya }}</p>
+            <p class="text-sm"><a v-if="c.telephone" :href="`tel:${c.telephone}`" class="lien"><Icone nom="telephone" :size="16" /> {{ c.telephone }}</a> · {{ c.adresse }} {{ c.wilaya }}</p>
             <div class="mt-3 flex flex-wrap gap-2">
-                <router-link v-if="aRole('commercial')" :to="`/commandes/nouvelle?client=${c.id}`" class="btn-primary btn-sm">🧾 {{ t('Nouvelle commande') }}</router-link>
-                <router-link :to="`/encaissement?client=${c.id}`" class="btn-secondary btn-sm">💵 {{ t('Encaisser') }}</router-link>
+                <router-link v-if="aRole('commercial')" :to="`/commandes/nouvelle?client=${c.id}`" class="btn-primary btn-sm"><Icone nom="commandes" :size="16" /> {{ t('Nouvelle commande') }}</router-link>
+                <router-link :to="`/encaissement?client=${c.id}`" class="btn-secondary btn-sm"><Icone nom="encaissement" :size="16" /> {{ t('Encaisser') }}</router-link>
                 <router-link :to="`/retours/nouveau?client=${c.id}`" class="btn-secondary btn-sm">↩️ {{ t('Retour') }}</router-link>
             </div>
         </div>
@@ -25,7 +25,7 @@
             <div class="card">
                 <h2 class="h2 mb-2">{{ t('Bons de livraison') }}</h2>
                 <div v-for="b in compte.bons_livraison" :key="b.id" class="flex justify-between border-b py-1 text-sm">
-                    <router-link :to="`/bl/${b.id}`" class="underline">{{ b.numero }}</router-link><span>{{ fmt.date(b.date) }}</span>
+                    <router-link :to="`/bl/${b.id}`" class="lien">{{ b.numero }}</router-link><span>{{ fmt.date(b.date) }}</span>
                     <span>{{ b.a_facturer ? 'F' : '' }}</span><span>{{ fmt.da(b.total_ttc) }}</span>
                 </div>
             </div>

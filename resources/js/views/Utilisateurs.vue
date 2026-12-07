@@ -1,7 +1,7 @@
 <template>
     <div class="space-y-3">
         <div class="flex items-center gap-2">
-            <h1 class="h1 flex-1">🔑 {{ t('Utilisateurs') }}</h1>
+            <h1 class="h1 flex-1">{{ t('Utilisateurs') }}</h1>
             <button class="btn-primary" @click="ouvrir()">+ {{ t('Nouveau') }}</button>
         </div>
         <div class="card overflow-x-auto">
@@ -9,7 +9,7 @@
                 <thead><tr><th>{{ t('Nom') }}</th><th>{{ t('Identifiant') }}</th><th>{{ t('Rôle') }}</th><th>{{ t('Téléphone') }}</th><th>{{ t('Actif') }}</th><th></th></tr></thead>
                 <tbody>
                     <tr v-for="u in users" :key="u.id" :class="u.actif ? '' : 'opacity-50'">
-                        <td>{{ u.name }}</td><td>{{ u.username }}</td><td>{{ t(roles[u.role]) }}</td><td>{{ u.telephone }}</td><td>{{ u.actif ? '✓' : '' }}</td>
+                        <td>{{ u.name }}</td><td>{{ u.username }}</td><td>{{ t(roles[u.role]) }}</td><td>{{ u.telephone }}</td><td><Icone v-if="u.actif" nom="ok" :size="16" class="text-emerald-600" /></td>
                         <td><button class="btn-secondary btn-sm" @click="ouvrir(u)">{{ t('Modifier') }}</button></td>
                     </tr>
                 </tbody>

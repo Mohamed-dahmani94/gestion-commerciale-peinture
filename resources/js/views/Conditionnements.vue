@@ -1,7 +1,7 @@
 <template>
     <div class="space-y-3">
         <div class="flex items-center gap-2">
-            <h1 class="h1 flex-1">🪣 {{ t('Conditionnements') }}</h1>
+            <h1 class="h1 flex-1">{{ t('Conditionnements') }}</h1>
             <router-link to="/conditionnements/nouveau" class="btn-primary">+ {{ t('Nouveau conditionnement') }}</router-link>
         </div>
         <div class="card overflow-x-auto">
@@ -12,8 +12,8 @@
                         <td class="font-semibold">{{ c.numero }}</td><td>{{ fmt.date(c.date) }}</td><td>{{ articleLibelle(c.article) }}</td>
                         <td class="text-xs">
                             <div v-for="l in c.lots" :key="l.id">
-                                <router-link :to="`/lots/${l.id}`" class="underline">{{ l.numero }}</router-link> {{ l.format?.libelle }} × {{ fmt.n(l.quantite_initiale, 0) }}
-                                <router-link :to="`/lots/${l.id}/etiquettes`" class="ms-1">🏷️</router-link>
+                                <router-link :to="`/lots/${l.id}`" class="lien">{{ l.numero }}</router-link> {{ l.format?.libelle }} × {{ fmt.n(l.quantite_initiale, 0) }}
+                                <router-link :to="`/lots/${l.id}/etiquettes`" class="ms-1"><Icone nom="lots" :size="16" /> </router-link>
                             </div>
                         </td>
                         <td>{{ fmt.n(c.quantite_conditionnee_kg) }}</td>

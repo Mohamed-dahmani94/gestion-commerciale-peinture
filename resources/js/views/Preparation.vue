@@ -6,7 +6,7 @@
         </div>
 
         <div class="card">
-            <h2 class="h2 mb-2">📷 {{ t('Scanner un lot') }}</h2>
+            <h2 class="h2 mb-2"><Icone nom="scan" :size="16" /> {{ t('Scanner un lot') }}</h2>
             <ScanCamera @code="scanne" />
             <Message :texte="msgScan.texte" :type="msgScan.type" />
         </div>
@@ -23,7 +23,7 @@
             <div v-for="(p, i) in l.prises" :key="i" class="flex flex-wrap items-center gap-2 rounded bg-slate-50 p-2 text-sm">
                 <b class="flex-1">{{ p.numero }}</b><span>{{ p.emplacement }}</span><span class="text-xs text-slate-500">{{ t('DLU') }} {{ fmt.date(p.dlu) }}</span>
                 <input v-model.number="p.quantite" type="number" min="1" class="input w-20" />
-                <button class="btn-secondary btn-sm" @click="l.prises.splice(i, 1)">✕</button>
+                <button class="btn-secondary btn-sm" @click="l.prises.splice(i, 1)"><Icone nom="fermer" :size="16" /></button>
             </div>
         </div>
 
@@ -32,7 +32,7 @@
                 <label class="label">{{ t('Livreur') }}</label>
                 <select v-model="livreurId" class="input"><option :value="null">—</option><option v-for="u in livreurs" :key="u.id" :value="u.id">{{ u.name }}</option></select>
             </div>
-            <div class="flex items-end"><button class="btn-primary w-full" :disabled="envoi || !total" @click="valider">✓ {{ t('Valider') }} — BL ({{ total }} {{ t('bidons') }})</button></div>
+            <div class="flex items-end"><button class="btn-primary w-full" :disabled="envoi || !total" @click="valider"><Icone nom="ok" :size="16" /> {{ t('Valider') }} — BL ({{ total }} {{ t('bidons') }})</button></div>
         </div>
         <Message :texte="erreur" />
     </div>
