@@ -65,10 +65,13 @@ class DemoSeeder extends Seeder
             Client::firstOrCreate(['code' => $code], ['uuid' => (string) Str::uuid(), 'nom' => $nom, 'wilaya' => $wilaya, 'telephone' => '0661 00 00 0'.substr($code, -1), 'commercial_id' => $aCom ? $com->id : null, 'plafond_credit' => 2000000]);
         }
 
+        // Historique de 3 mois pour les statistiques (une seule fois, tant qu'aucun BL n'existe)
+        if (! \App\Models\BonLivraison::exists()) {
+            $this->call(DemoHistoriqueSeeder::class);
+        }
         if (\App\Models\Lot::exists()) {
             return;
         }
-        $this->call(DemoHistoriqueSeeder::class);
         auth()->login($admin);
         $vrac = Emplacement::where('code', 'VRAC')->first();
         $a1 = Emplacement::where('code', 'A1')->first();
