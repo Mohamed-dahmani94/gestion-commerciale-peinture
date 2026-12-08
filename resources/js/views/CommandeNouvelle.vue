@@ -70,14 +70,14 @@
             </div>
             <div v-for="(l, i) in f.lignes" :key="i" class="card space-y-3">
                 <div class="flex gap-2">
-                    <select v-model="l.article_id" class="input flex-1" required>
+                    <select v-model="l.article_id" class="input flex-1" required @change="choisirArticle(l)">
                         <option :value="null" disabled>{{ t('Choisir un article') }}</option>
-                        <option v-for="a in donnees.articles" :key="a.id" :value="a.id">{{ articleLibelle(a) }}</option>
+                        <option v-for="a in donnees.articles" :key="a.id" :value="a.id">{{ articleLibelle(a) }}<template v-if="voitStock"> · {{ stockArticle(a.id) > 0 ? stockArticle(a.id) + ' ' + t('en stock') : t('rupture') }}</template></option>
                     </select>
                     <button type="button" class="btn-icon size-11 flex-none" :disabled="f.lignes.length === 1" :aria-label="t('Supprimer')" @click="f.lignes.splice(i, 1)"><Icone nom="fermer" :size="18" /></button>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button v-for="x in donnees.formats" :key="x.id" type="button" class="chip" :class="l.format_id === x.id && 'chip-actif'" @click="l.format_id = x.id">{{ x.libelle }}</button>
+                    <button v-for="x in formatsLigne(l)" :key="x.id" type="button" class="chip" :class="l.format_id === x.id && 'chip-actif'" @click="l.format_id = x.id">{{ x.libelle }}<span v-if="voitStock && l.article_id" class="ms-1.5 tabular text-xs opacity-70">· {{ stockDe(l.article_id, x.id) }}</span></button>
                 </div>
                 <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
                     <div v-if="estLibre(l)">
@@ -126,7 +126,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { auth } from '../api';
+import { auth, get } from '../api';
 import { t } from '../i18n';
 import { chargerCache, etat, operation, telecharger } from '../offline';
 import { donnees, prix } from '../terrain';
@@ -153,10 +153,42 @@ const depassement = computed(() => {
     const c = clientChoisi.value;
     return c && Number(c.plafond_credit) > 0 && c.solde !== undefined && Number(c.solde) + total.value > Number(c.plafond_credit) && !auth.user.droits.peut_depasser_plafond;
 });
+// Stock « prêt à vendre » par article et par format (unités : bidons ou pièces).
+const stockFrais = ref(null);
+const lignesStock = computed(() => stockFrais.value ?? donnees.value.stock ?? null);
+const voitStock = computed(() => lignesStock.value !== null);
+const parFormat = computed(() => {
+    const m = new Map();
+    for (const x of lignesStock.value ?? []) {
+        const k = `${Number(x.article_id)}-${Number(x.format_id)}`;
+        m.set(k, (m.get(k) ?? 0) + Number(x.quantite || 0));
+    }
+    return m;
+});
+const parArticle = computed(() => {
+    const m = new Map();
+    for (const x of lignesStock.value ?? []) m.set(Number(x.article_id), (m.get(Number(x.article_id)) ?? 0) + Number(x.quantite || 0));
+    return m;
+});
+const stockDe = (articleId, formatId) => parFormat.value.get(`${Number(articleId)}-${Number(formatId)}`) ?? 0;
+const stockArticle = (articleId) => parArticle.value.get(Number(articleId)) ?? 0;
 function stockDispo(l) {
-    const s = donnees.value.stock;
-    if (!s || !l.article_id || !l.format_id) return null;
-    return Number(s.find((x) => x.article_id === l.article_id && x.format_id === l.format_id)?.quantite ?? 0);
+    if (!voitStock.value || !l.article_id || !l.format_id) return null;
+    return stockDe(l.article_id, l.format_id);
+}
+// Un article de négoce se vend à l'unité : on ne propose que le format « Unité » ; une peinture, tous les autres.
+const articleDe = (l) => donnees.value.articles.find((a) => a.id === l.article_id);
+function formatsLigne(l) {
+    const negoce = articleDe(l)?.nature === 'negoce';
+    return donnees.value.formats.filter((x) => (x.code === 'U') === negoce || stockDe(l.article_id, x.id) > 0);
+}
+// À la sélection d'un article : si le format choisi n'a pas de stock, prendre celui qui en a le plus.
+function choisirArticle(l) {
+    const formats = formatsLigne(l);
+    if (!formats.some((x) => x.id === l.format_id)) l.format_id = formats[0]?.id ?? null;
+    if (!voitStock.value || stockDe(l.article_id, l.format_id) > 0) return;
+    const meilleur = formats.reduce((b, x) => (stockDe(l.article_id, x.id) > stockDe(l.article_id, b?.id) ? x : b), null);
+    if (meilleur && stockDe(l.article_id, meilleur.id) > 0) l.format_id = meilleur.id;
 }
 
 function ajouter() {
@@ -166,6 +198,10 @@ function ajouter() {
 onMounted(async () => {
     await chargerCache();
     if (!etat.donnees && etat.enLigne) await telecharger();
+    // Le cache peut dater de la dernière synchro : en ligne, on relit le stock du moment.
+    if (etat.enLigne && etat.donnees?.stock) {
+        try { stockFrais.value = await get('stock/synthese'); } catch { /* hors ligne ou refus : on garde le cache */ }
+    }
     if (router.currentRoute.value.query.client) f.client_id = Number(router.currentRoute.value.query.client);
     ajouter();
 });
