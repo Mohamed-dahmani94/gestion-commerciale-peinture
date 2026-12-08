@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\RegleMetier;
 use App\Models\Article;
 use App\Models\Emplacement;
+use App\Models\Format;
 use App\Models\Lot;
 use App\Models\Reception;
 use Carbon\Carbon;
@@ -20,6 +21,8 @@ class ReceptionService
      *   lignes: [
      *     { type: 'vrac', article_id, numero_lot_fournisseur, dlu, date_fabrication?,
      *       conditionnement_fournisseur?, nb_colis?, quantite, unite: 'kg'|'L', prix_unitaire?, emplacement_id },
+     *     { type: 'negoce', article_id, format_id, quantite (unités), poids_unitaire_kg? (format libre),
+     *       numero_lot_fournisseur?, dlu?, prix_unitaire? (par unité), emplacement_id },
      *     { type: 'composant', composant_id, quantite, prix_unitaire?, emplacement_id },
      *   ]
      * ]
@@ -46,6 +49,8 @@ class ReceptionService
 
                 if ($l['type'] === 'vrac') {
                     $this->ligneVrac($reception, $l, $date, $i);
+                } elseif ($l['type'] === 'negoce') {
+                    $this->ligneNegoce($reception, $l, $date, $i);
                 } else {
                     $ligne = $reception->lignes()->create([
                         'type' => 'composant',
@@ -110,5 +115,56 @@ class ReceptionService
         $lot->update(['reception_ligne_id' => $ligne->id]);
 
         $this->stock->entrerLot($lot, (int) $l['emplacement_id'], $qteKg, 'reception', $reception);
+    }
+
+    /**
+     * Négoce : produit acheté prêt à vendre (bidons d'une autre marque, outillage...).
+     * Le lot est créé directement en unités vendables, comme un lot conditionné à l'usine.
+     */
+    private function ligneNegoce(Reception $reception, array $l, Carbon $date, int $i): void
+    {
+        $article = Article::findOrFail($l['article_id']);
+        if ($article->nature === Article::MATIERE) {
+            throw new RegleMetier('Ligne '.($i + 1).' : une matière première se reçoit en vrac, pas en négoce.');
+        }
+        $format = Format::findOrFail($l['format_id']);
+        $poids = $format->estLibre() ? (float) ($l['poids_unitaire_kg'] ?? 0) : (float) $format->poids_kg;
+        if ($poids <= 0) {
+            throw new RegleMetier('Ligne '.($i + 1).' : indiquez le poids unitaire pour le format '.$format->libelle.'.');
+        }
+        $n = (float) $l['quantite'];
+        if ($n != floor($n) || $n <= 0) {
+            throw new RegleMetier('Ligne '.($i + 1).' : le nombre d\'unités doit être un entier positif.');
+        }
+
+        $lot = Lot::create([
+            'numero' => $this->num->lotFournisseur($date),
+            'type' => Lot::INTERNE,
+            'statut' => Lot::DISPONIBLE,
+            'article_id' => $article->id,
+            'format_id' => $format->id,
+            'poids_unitaire_kg' => $poids,
+            'fournisseur_id' => $reception->fournisseur_id,
+            'numero_lot_fournisseur' => $l['numero_lot_fournisseur'] ?? null,
+            'date_fabrication' => $l['date_fabrication'] ?? null,
+            'dlu' => $l['dlu'] ?? null,
+            'quantite_initiale' => $n,
+        ]);
+
+        $ligne = $reception->lignes()->create([
+            'type' => 'negoce',
+            'article_id' => $article->id,
+            'format_id' => $format->id,
+            'poids_unitaire_kg' => $poids,
+            'quantite_saisie' => $n,
+            'unite' => 'unité',
+            'quantite' => $n,
+            'prix_unitaire' => $l['prix_unitaire'] ?? null,
+            'lot_id' => $lot->id,
+            'emplacement_id' => $l['emplacement_id'],
+        ]);
+        $lot->update(['reception_ligne_id' => $ligne->id]);
+
+        $this->stock->entrerLot($lot, (int) $l['emplacement_id'], $n, 'reception', $reception);
     }
 }

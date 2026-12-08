@@ -21,7 +21,7 @@ class ProductionController extends Controller
 
     public function reception(Reception $reception)
     {
-        return $reception->load('fournisseur', 'depot', 'user:id,name', 'lignes.lot', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.composant');
+        return $reception->load('fournisseur', 'depot', 'user:id,name', 'lignes.lot', 'lignes.format', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.composant');
     }
 
     public function creerReception(Request $request, ReceptionService $svc)
@@ -34,8 +34,10 @@ class ProductionController extends Controller
             'notes' => 'nullable|string',
             'montant_ttc' => 'nullable|numeric|min:0',
             'lignes' => 'required|array|min:1',
-            'lignes.*.type' => 'required|in:vrac,composant',
-            'lignes.*.article_id' => 'required_if:lignes.*.type,vrac|nullable|exists:articles,id',
+            'lignes.*.type' => 'required|in:vrac,negoce,composant',
+            'lignes.*.article_id' => 'required_if:lignes.*.type,vrac,negoce|nullable|exists:articles,id',
+            'lignes.*.format_id' => 'required_if:lignes.*.type,negoce|nullable|exists:formats,id',
+            'lignes.*.poids_unitaire_kg' => 'nullable|numeric|gt:0',
             'lignes.*.composant_id' => 'required_if:lignes.*.type,composant|nullable|exists:composants,id',
             'lignes.*.numero_lot_fournisseur' => 'required_if:lignes.*.type,vrac|nullable|string|max:60',
             'lignes.*.dlu' => 'nullable|date',

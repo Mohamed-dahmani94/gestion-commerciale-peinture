@@ -38,6 +38,15 @@ class Numerotation
         return sprintf('F-%s-%02d', $jour, $n);
     }
 
+    /** Lot de vrac fabriqué à l'usine : M-AAMMJJ-NN. */
+    public function lotFabrication(\DateTimeInterface $date): string
+    {
+        $jour = $date->format('ymd');
+        $n = $this->suivant("M-{$jour}");
+
+        return sprintf('M-%s-%02d', $jour, $n);
+    }
+
     private function suivant(string $cle): int
     {
         $seq = Sequence::where('cle', $cle)->lockForUpdate()->first();

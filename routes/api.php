@@ -41,6 +41,8 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
         Route::get('fournisseurs/{fournisseur}', [\App\Http\Controllers\Api\FournisseurController::class, 'show']);
         Route::put('fournisseurs/{fournisseur}', [\App\Http\Controllers\Api\FournisseurController::class, 'update']);
         Route::put('receptions/{reception}/montant', [\App\Http\Controllers\Api\FournisseurController::class, 'montantReception']);
+        Route::post('recettes', [\App\Http\Controllers\Api\FabricationController::class, 'enregistrerRecette']);
+        Route::put('recettes/{recette}', [\App\Http\Controllers\Api\FabricationController::class, 'enregistrerRecette']);
         Route::get('soldes', [\App\Http\Controllers\Api\SoldeController::class, 'index']);
         Route::post('ref/{ressource}', [ReferentielController::class, 'store']);
         Route::put('ref/{ressource}/{id}', [ReferentielController::class, 'update']);
@@ -83,6 +85,13 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
 
         Route::post('commandes/{commande}/preparer', [VenteController::class, 'preparer']);
         Route::post('bons-livraison/{bl}/annuler', [VenteController::class, 'annulerBl']);
+
+        Route::get('recettes', [\App\Http\Controllers\Api\FabricationController::class, 'recettes']);
+        Route::get('fabrications', [\App\Http\Controllers\Api\FabricationController::class, 'index']);
+        Route::get('fabrications/besoins', [\App\Http\Controllers\Api\FabricationController::class, 'besoins']);
+        Route::get('fabrications/lots-matiere', [\App\Http\Controllers\Api\FabricationController::class, 'lotsMatiere']);
+        Route::get('fabrications/{fabrication}', [\App\Http\Controllers\Api\FabricationController::class, 'show']);
+        Route::post('fabrications', [\App\Http\Controllers\Api\FabricationController::class, 'store']);
 
         Route::post('retours/{retour}/receptionner', [RetourController::class, 'receptionner']);
         Route::post('retour-lignes/{ligne}/decision', [RetourController::class, 'decider']);

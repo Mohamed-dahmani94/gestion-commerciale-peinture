@@ -6,7 +6,7 @@
 // Jeu d'icônes unique de l'application (Lucide) : un nom métier -> une icône.
 import { computed } from 'vue';
 import {
-    LayoutDashboard, ScanLine, Truck, PackagePlus, PaintBucket, Boxes, Tags, ClipboardList, FileText, Undo2, Users,
+    LayoutDashboard, FlaskConical, ScanLine, Truck, PackagePlus, PaintBucket, Boxes, Tags, ClipboardList, FileText, Undo2, Users,
     Wallet, Building2, Settings, KeyRound, BarChart3, RefreshCw, LogOut, Languages, Menu, X, ChevronLeft, ChevronRight,
     Plus, Search, AlertTriangle, Ban, Clock, PackageX, TrendingUp, TrendingDown, Minus, Printer, Wifi, WifiOff, CircleCheck,
     ArrowRight, ArrowLeft, Package, Factory, Receipt, Coins, Percent, Weight, Calendar, MoreHorizontal, Phone, MapPin, Download,
@@ -20,7 +20,7 @@ const ICONES = {
     horloge: Clock, rupture: PackageX, hausse: TrendingUp, baisse: TrendingDown, stable: Minus, imprimer: Printer, enligne: Wifi,
     horsligne: WifiOff, ok: CircleCheck, fleche: ArrowRight, retour: ArrowLeft, colis: Package, usine: Factory, facture: Receipt,
     argent: Coins, pourcent: Percent, poids: Weight, calendrier: Calendar, plusieurs: MoreHorizontal, telephone: Phone, lieu: MapPin,
-    telecharger: Download,
+    telecharger: Download, fabrication: FlaskConical,
 };
 
 const props = defineProps({ nom: { type: String, required: true }, size: { type: [Number, String], default: 20 } });

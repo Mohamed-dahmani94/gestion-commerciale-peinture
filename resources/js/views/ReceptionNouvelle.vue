@@ -21,7 +21,8 @@
         <div v-for="(l, i) in f.lignes" :key="i" class="card space-y-3">
             <div class="flex items-center gap-2">
                 <select v-model="l.type" class="input w-auto">
-                    <option value="vrac">{{ t('Vrac') }} ({{ t('Peinture') }})</option>
+                    <option value="vrac">{{ t('Vrac (kg ou L)') }}</option>
+                    <option value="negoce">{{ t('Négoce : prêt à vendre') }}</option>
                     <option value="composant">{{ t('Emballages') }}</option>
                 </select>
                 <span class="flex-1"></span>
@@ -32,7 +33,8 @@
                     <div class="md:col-span-2">
                         <label class="label">{{ t('Article') }}</label>
                         <select v-model="l.article_id" class="input" required>
-                            <option v-for="a in ref.articles" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option>
+                            <optgroup :label="t('Matières premières')"><option v-for="a in articlesDe('matiere')" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option></optgroup>
+                            <optgroup :label="t('Produits finis')"><option v-for="a in articlesDe('fini')" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option></optgroup>
                         </select>
                     </div>
                     <div><label class="label">{{ t('N° lot fournisseur') }}</label><input v-model="l.numero_lot_fournisseur" class="input" required /></div>
@@ -47,6 +49,26 @@
                         <div><label class="label">{{ t('Unité') }}</label><select v-model="l.unite" class="input"><option>kg</option><option>L</option></select></div>
                     </div>
                     <div><label class="label">{{ t('Prix') }} / {{ l.unite }}</label><input v-model.number="l.prix_unitaire" type="number" step="0.01" min="0" class="input" /></div>
+                </template>
+                <template v-else-if="l.type === 'negoce'">
+                    <div class="md:col-span-2">
+                        <label class="label">{{ t('Article') }}</label>
+                        <select v-model="l.article_id" class="input" required>
+                            <optgroup :label="t('Négoce')"><option v-for="a in articlesDe('negoce')" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option></optgroup>
+                            <optgroup :label="t('Produits finis')"><option v-for="a in articlesDe('fini')" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option></optgroup>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">{{ t('Format') }}</label>
+                        <select v-model="l.format_id" class="input" required>
+                            <option v-for="x in ref.formats" :key="x.id" :value="x.id">{{ x.libelle }}</option>
+                        </select>
+                    </div>
+                    <div v-if="ref.formats.find((x) => x.id === l.format_id)?.poids_kg === null"><label class="label">{{ t('Poids unitaire (kg)') }}</label><input v-model.number="l.poids_unitaire_kg" type="number" step="0.001" min="0.001" class="input" required /></div>
+                    <div><label class="label">{{ t('Quantité') }} ({{ t('unités') }})</label><input v-model.number="l.quantite" type="number" min="1" step="1" class="input" required /></div>
+                    <div><label class="label">{{ t('Prix') }} / {{ t('unité') }}</label><input v-model.number="l.prix_unitaire" type="number" step="0.01" min="0" class="input" /></div>
+                    <div><label class="label">{{ t('N° lot fournisseur') }} <span class="text-slate-400">({{ t('facultatif') }})</span></label><input v-model="l.numero_lot_fournisseur" class="input" /></div>
+                    <div><label class="label">{{ t('DLU') }}</label><input v-model="l.dlu" type="date" class="input" /></div>
                 </template>
                 <template v-else>
                     <div class="md:col-span-2">
@@ -100,11 +122,12 @@ const envoi = vref(false);
 const aujourdhui = new Date().toISOString().slice(0, 10);
 const f = reactive({ fournisseur_id: null, depot_id: null, date: aujourdhui, reference_fournisseur: '', montant_ttc: null, lignes: [] });
 const calcule = computed(() => f.lignes.reduce((s, l) => s + (Number(l.quantite) || 0) * (Number(l.prix_unitaire) || 0), 0));
+const articlesDe = (nature) => ref.articles.filter((a) => (a.nature || 'fini') === nature);
 const emplacements = computed(() => ref.emplacements.filter((e) => e.depot_id === f.depot_id && e.type === 'stockage'));
 
 function ajouter() {
     const prec = f.lignes.at(-1);
-    f.lignes.push({ type: prec?.type ?? 'vrac', article_id: null, composant_id: null, numero_lot_fournisseur: '', dlu: '', conditionnement_fournisseur: '', nb_colis: null, quantite: null, unite: 'kg', prix_unitaire: null, emplacement_id: prec?.emplacement_id ?? null });
+    f.lignes.push({ type: prec?.type ?? 'vrac', article_id: null, composant_id: null, numero_lot_fournisseur: '', dlu: '', conditionnement_fournisseur: '', nb_colis: null, quantite: null, unite: 'kg', prix_unitaire: null, format_id: null, poids_unitaire_kg: null, emplacement_id: prec?.emplacement_id ?? null });
 }
 
 onMounted(async () => {

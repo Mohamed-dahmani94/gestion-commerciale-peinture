@@ -24,7 +24,7 @@
             <div class="md:col-span-2">
                 <label class="label">{{ t('Article') }}</label>
                 <select v-model="f.article_id" class="input" required @change="chargerVrac">
-                    <option v-for="a in ref.articles" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option>
+                    <option v-for="a in ref.articles.filter((x) => x.nature !== 'matiere')" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option>
                 </select>
             </div>
             <div><label class="label">{{ t('Date') }}</label><input v-model="f.date" type="date" class="input" required /></div>
@@ -35,7 +35,7 @@
             <p v-if="!vrac.length" class="text-sm text-amber-800">Aucun vrac disponible pour cet article.</p>
             <div v-for="s in vrac" :key="s.lot_id + '-' + s.emplacement_id" class="flex flex-wrap items-center gap-2 rounded-lg p-2" :class="s.statut === 'bloque' ? 'bg-red-50' : 'bg-slate-50'">
                 <div class="min-w-48 flex-1 text-sm">
-                    <b>{{ s.lot }}</b> · {{ s.numero_lot_fournisseur }} · {{ s.depot }}/{{ s.emplacement }}
+                    <b>{{ s.lot }}</b> <span v-if="s.type_lot === 'fabrication'" class="badge">{{ t('Fabriqué') }}</span><template v-if="s.numero_lot_fournisseur"> · {{ s.numero_lot_fournisseur }}</template> · {{ s.depot }}/{{ s.emplacement }}
                     <div class="text-xs text-slate-500">{{ t('DLU') }} {{ fmt.date(s.dlu) || '—' }} · {{ t('Stock') }} {{ fmt.n(s.quantite) }} kg <StatutBadge v-if="s.statut === 'bloque'" statut="bloque" /></div>
                 </div>
                 <button type="button" class="btn-secondary btn-sm" :disabled="s.statut === 'bloque'" @click="s.pris = Number(s.quantite)">Tout</button>
@@ -113,7 +113,12 @@ function reinitialiser() {
     ajouterSortie();
 }
 
-onMounted(async () => { await chargerRef(); ajouterSortie(); });
+onMounted(async () => {
+    await chargerRef();
+    ajouterSortie();
+    const article = Number(new URLSearchParams(location.search).get('article'));
+    if (article) { f.article_id = article; chargerVrac(); }
+});
 
 async function enregistrer() {
     erreur.value = '';

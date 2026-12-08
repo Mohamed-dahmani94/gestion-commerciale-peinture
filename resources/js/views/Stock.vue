@@ -27,24 +27,24 @@
         <div class="card overflow-x-auto">
             <p v-if="charge" class="text-sm text-slate-500">{{ t('Chargement...') }}</p>
             <template v-else-if="onglet === 'synthese'">
-            <template v-if="vrac.length">
-                <h2 class="h2 mb-2">{{ t('Matière première (vrac)') }}</h2>
+            <template v-for="g in groupesVrac" :key="g.cle">
+                <h2 class="h2 mb-2">{{ t(g.titre) }}</h2>
                 <table class="table mb-5">
                     <thead><tr><th>{{ t('Produit') }}</th><th>{{ t('Couleur') }}</th><th class="text-end">{{ t('Lots') }}</th><th class="text-end">kg</th></tr></thead>
-                    <tbody><tr v-for="r in vrac" :key="r.article_id" class="cursor-pointer hover:bg-slate-50" @click="onglet = 'fournisseur'; q = ''; charger()">
+                    <tbody><tr v-for="r in g.lignes" :key="r.article_id" class="cursor-pointer hover:bg-slate-50" @click="onglet = 'fournisseur'; q = ''; charger()">
                         <td>{{ loc(r.produit, r.produit_ar) }}</td>
-                        <td><span class="me-1 inline-block h-3 w-3 rounded-sm ring-1 ring-slate-300" :style="{ background: r.hex || '#fff' }"></span>{{ loc(r.couleur, r.couleur_ar) }}</td>
+                        <td><template v-if="r.couleur"><span class="me-1 inline-block h-3 w-3 rounded-sm ring-1 ring-slate-300" :style="{ background: r.hex || '#fff' }"></span>{{ loc(r.couleur, r.couleur_ar) }}</template><span v-else class="text-slate-400">—</span></td>
                         <td class="text-end tabular">{{ r.lots }}</td>
                         <td class="text-end font-semibold tabular">{{ fmt.n(r.kg, 1) }}</td>
                     </tr></tbody>
                 </table>
-                <h2 class="h2 mb-2">{{ t('Produits finis (bidons)') }}</h2>
             </template>
+            <h2 v-if="groupesVrac.length" class="h2 mb-2">{{ t('Prêt à vendre (bidons et négoce)') }}</h2>
             <table class="table">
-                <thead><tr><th>{{ t('Produit') }}</th><th>{{ t('Couleur') }}</th><th>{{ t('Format') }}</th><th class="text-end">{{ t('Bidons') }}</th></tr></thead>
+                <thead><tr><th>{{ t('Produit') }}</th><th>{{ t('Couleur') }}</th><th>{{ t('Format') }}</th><th class="text-end">{{ t('Quantité') }}</th></tr></thead>
                 <tbody><tr v-for="r in lignes" :key="r.article_id + '-' + r.format_id">
                     <td>{{ loc(r.produit, r.produit_ar) }}</td>
-                    <td><span class="me-1 inline-block h-3 w-3 rounded-sm ring-1 ring-slate-300" :style="{ background: r.hex || '#fff' }"></span>{{ loc(r.couleur, r.couleur_ar) }}</td>
+                    <td><template v-if="r.couleur"><span class="me-1 inline-block h-3 w-3 rounded-sm ring-1 ring-slate-300" :style="{ background: r.hex || '#fff' }"></span>{{ loc(r.couleur, r.couleur_ar) }}</template><span v-else class="text-slate-400">—</span></td>
                     <td>{{ r.format }}</td><td class="text-end font-semibold">{{ fmt.n(r.quantite, 0) }}</td>
                 </tr></tbody>
             </table>
@@ -61,14 +61,14 @@
                         </div>
                         <div class="truncate text-xs text-slate-500">
                             <router-link v-if="m.lot" :to="`/lots/${m.lot.id}`" class="lien font-mono">{{ m.lot.numero }}</router-link>
-                            <span v-if="m.lot?.article"> · {{ loc(m.lot.article.produit?.nom_fr, m.lot.article.produit?.nom_ar) }} {{ loc(m.lot.article.couleur?.nom_fr, m.lot.article.couleur?.nom_ar) }} · {{ m.lot.format?.libelle ?? t('Vrac') }}</span>
+                            <span v-if="m.lot?.article"> · {{ articleLibelle(m.lot.article) }} · {{ m.lot.format?.libelle ?? t('Vrac') }}</span>
                             <span v-if="m.composant">{{ m.composant.nom }}</span>
                             · {{ m.emplacement?.depot?.code }}/{{ m.emplacement?.code }} · {{ fmt.date(m.created_at) }}<span v-if="m.user"> · {{ m.user.name }}</span>
                         </div>
                     </div>
                     <div class="flex-none text-end font-semibold tabular" :class="Number(m.quantite) > 0 ? 'text-emerald-700' : 'text-red-700'">
                         {{ Number(m.quantite) > 0 ? '+' : '' }}{{ fmt.n(m.quantite, m.lot?.type === 'interne' || m.composant ? 0 : 1) }}
-                        <span class="text-xs font-normal text-slate-500">{{ m.lot?.type === 'fournisseur' ? 'kg' : (m.composant ? t('pcs') : t('bidons')) }}</span>
+                        <span class="text-xs font-normal text-slate-500">{{ m.composant ? t('pcs') : (m.lot?.type === 'interne' ? t('unités') : 'kg') }}</span>
                     </div>
                 </li>
                 <li v-if="page.suivante" class="pt-3 text-center"><button class="btn-secondary btn-sm" @click="charger(true)">{{ t('Afficher plus') }}</button></li>
@@ -84,7 +84,7 @@
                 <thead><tr><th>{{ t('Lot') }}</th><th>{{ t('Article') }}</th><th>{{ t('Format') }}</th><th>{{ t('Emplacement') }}</th><th>{{ t('DLU') }}</th><th class="text-end">{{ onglet === 'fournisseur' ? 'kg' : t('Bidons') }}</th><th class="no-print"></th></tr></thead>
                 <tbody><tr v-for="r in lignes" :key="r.lot_id + '-' + r.emplacement_id" :class="r.statut === 'bloque' ? 'bg-red-50' : (r.type_emplacement === 'quarantaine' ? 'bg-amber-50' : '')">
                     <td><router-link :to="`/lots/${r.lot_id}`" class="lien font-semibold">{{ r.lot }}</router-link><div v-if="r.numero_lot_fournisseur" class="text-xs text-slate-500">{{ r.numero_lot_fournisseur }}</div></td>
-                    <td>{{ loc(r.produit, r.produit_ar) }} — {{ loc(r.couleur, r.couleur_ar) }}</td>
+                    <td>{{ loc(r.produit, r.produit_ar) }}<template v-if="r.couleur"> — {{ loc(r.couleur, r.couleur_ar) }}</template> <span v-if="r.type_lot === 'fabrication'" class="badge">{{ t('Fabriqué') }}</span></td>
                     <td>{{ r.format ?? t('Vrac') }}</td>
                     <td>{{ r.depot }}/{{ r.emplacement }}<span v-if="r.type_emplacement === 'quarantaine'" class="text-xs text-amber-800"> ({{ t('Quarantaine') }})</span></td>
                     <td>{{ fmt.date(r.dlu) }}</td>
@@ -135,12 +135,17 @@ const transfert = vref(null);
 const erreur = vref('');
 const loc = (fr, ar) => (i18n.locale === 'ar' && ar) ? ar : fr;
 const vrac = vref([]);
+const groupesVrac = computed(() => [
+    { cle: 'matiere', titre: 'Matières premières', lignes: vrac.value.filter((r) => r.nature === 'matiere') },
+    { cle: 'vrac', titre: 'Produits en vrac (à conditionner)', lignes: vrac.value.filter((r) => r.nature !== 'matiere') },
+].filter((g) => g.lignes.length));
 const filtre = reactive({ sens: '', categorie: '' });
 const page = reactive({ n: 1, suivante: false });
 const sens = [{ k: '', l: 'Tous' }, { k: 'entrees', l: 'Entrées' }, { k: 'sorties', l: 'Sorties' }];
 const TYPES = {
     reception: 'Réception', conditionnement_consommation: 'Conditionnement (vrac utilisé)', conditionnement_production: 'Conditionnement (bidons produits)',
     conditionnement_emballage: 'Conditionnement (emballages)', livraison: 'Livraison', annulation_bl: 'Annulation de BL', retour_client: 'Retour client',
+    fabrication_consommation: 'Fabrication (matières utilisées)', fabrication_production: 'Fabrication (produit obtenu)',
     transfert_entree: 'Transfert (arrivée)', transfert_sortie: 'Transfert (départ)', inventaire: 'Inventaire', rebut: 'Rebut',
 };
 

@@ -40,7 +40,7 @@ class SyncController extends Controller
             'genere_le' => now()->toIso8601String(),
             'profil' => AuthController::profil($user),
             'societe' => \App\Services\Societe::get(),
-            'articles' => Article::with('produit:id,code,nom_fr,nom_ar', 'couleur:id,code,nom_fr,nom_ar,hex')->where('actif', true)->get(),
+            'articles' => Article::with('produit:id,code,nom_fr,nom_ar', 'couleur:id,code,nom_fr,nom_ar,hex')->where('actif', true)->vendables()->get(),
             'formats' => Format::where('actif', true)->orderBy('ordre')->get(['id', 'code', 'libelle', 'poids_kg']),
             'clients' => $clients,
         ];

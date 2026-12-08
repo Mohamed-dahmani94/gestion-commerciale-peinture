@@ -90,7 +90,7 @@ class TracabiliteService
     {
         $ids = $this->idsAmont($lot->id);
         $lots = Lot::with(['article.produit', 'article.couleur', 'format', 'fournisseur',
-            'receptionLigne.reception', 'conditionnement.user', 'origines.source'])
+            'receptionLigne.reception', 'conditionnement.user', 'fabrication.user', 'origines.source'])
             ->whereIn('id', $ids)->get();
 
         return [
@@ -101,10 +101,21 @@ class TracabiliteService
                 'par' => $lot->conditionnement->user?->name,
                 'perte_kg' => (float) $lot->conditionnement->perte_kg,
             ] : null,
-            'composition' => $lot->origines()->with('source')->get()->map(fn ($o) => [
-                'lot' => $o->source->numero, 'quantite_kg' => (float) $o->quantite_kg,
+            'composition' => $lot->origines()->with('source.article.produit', 'source.article.couleur')->get()->map(fn ($o) => [
+                'lot_id' => $o->source_lot_id, 'lot' => $o->source->numero, 'quantite_kg' => (float) $o->quantite_kg,
+                'article' => $o->source->article?->libelle(),
             ]),
-            'origines_fournisseur' => $lots->where('type', Lot::FOURNISSEUR)->values()->map(fn ($l) => [
+            // Ordres de fabrication traversés (lot fabriqué lui-même ou vrac fabriqué dont il est issu)
+            'fabrications' => $lots->where('type', Lot::FABRICATION)->filter(fn ($l) => $l->fabrication)->values()->map(fn ($l) => [
+                'id' => $l->fabrication->id,
+                'numero' => $l->fabrication->numero,
+                'lot' => $l->numero,
+                'date' => $l->fabrication->date?->toDateString(),
+                'par' => $l->fabrication->user?->name,
+                'quantite_kg' => (float) $l->fabrication->quantite_produite_kg,
+            ]),
+            // Lots achetés (vrac ou négoce) : ils portent la réception et le fournisseur
+            'origines_fournisseur' => $lots->filter(fn ($l) => $l->reception_ligne_id !== null)->values()->map(fn ($l) => [
                 'lot' => $l->numero,
                 'numero_lot_fournisseur' => $l->numero_lot_fournisseur,
                 'fournisseur' => $l->fournisseur?->raison_sociale,
@@ -130,9 +141,11 @@ class TracabiliteService
             'format_id' => $lot->format_id,
             'produit' => $lot->article->produit->nom_fr,
             'produit_ar' => $lot->article->produit->nom_ar,
-            'couleur' => $lot->article->couleur->nom_fr,
-            'couleur_ar' => $lot->article->couleur->nom_ar,
-            'couleur_hex' => $lot->article->couleur->hex,
+            'nature' => $lot->article->nature,
+            'couleur' => $lot->article->couleur?->nom_fr,
+            'couleur_ar' => $lot->article->couleur?->nom_ar,
+            'couleur_hex' => $lot->article->couleur?->hex,
+            'fabrication_id' => $lot->fabrication_id,
             'format' => $lot->format?->libelle,
             'poids_unitaire_kg' => $lot->poids_unitaire_kg !== null ? (float) $lot->poids_unitaire_kg : null,
             'numero_lot_fournisseur' => $lot->numero_lot_fournisseur,

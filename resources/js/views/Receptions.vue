@@ -23,6 +23,10 @@
                                         <span v-if="l.unite === 'L'" class="text-slate-500">({{ fmt.n(l.quantite_saisie) }} L)</span>
                                         <span class="text-slate-500">{{ l.conditionnement_fournisseur }} {{ l.nb_colis ? '× ' + l.nb_colis : '' }}</span>
                                     </template>
+                                    <template v-else-if="l.type === 'negoce'">
+                                        <router-link :to="`/lots/${l.lot_id}`" class="lien font-semibold">{{ l.lot?.numero }}</router-link>
+                                        {{ articleLibelle(l.article) }} — {{ l.format?.libelle }} × {{ fmt.n(l.quantite, 0) }} <span class="badge">{{ t('Négoce') }}</span>
+                                    </template>
                                     <template v-else><Icone nom="colis" :size="16" /> {{ l.composant?.nom }} × {{ fmt.n(l.quantite, 0) }}</template>
                                 </div>
                             </td>

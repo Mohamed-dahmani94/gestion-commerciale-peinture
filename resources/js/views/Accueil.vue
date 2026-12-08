@@ -111,6 +111,7 @@ const ACTIONS = {
     ouvrier: [
         { to: '/scan', icone: 'scan', label: 'Scanner un lot' },
         { to: '/receptions/nouvelle', icone: 'reception', label: 'Nouvelle réception' },
+        { to: '/fabrications/nouvelle', icone: 'fabrication', label: 'Nouvelle fabrication' },
         { to: '/conditionnements/nouveau', icone: 'conditionnement', label: 'Nouveau conditionnement' },
         { to: '/commandes', icone: 'commandes', label: 'Préparer les commandes' },
         { to: '/stock', icone: 'stock', label: 'Stock' },

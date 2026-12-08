@@ -117,6 +117,7 @@ const MENU = [
     { groupe: '', to: '/statistiques', icone: 'stats', label: 'Statistiques', roles: ['commercial'] },
     { groupe: '', to: '/scan', icone: 'scan', label: 'Scanner', roles: ['ouvrier', 'commercial', 'livreur'] },
     { groupe: 'Production', to: '/receptions', icone: 'reception', label: 'Réceptions', roles: ['ouvrier'] },
+    { groupe: 'Production', to: '/fabrications', icone: 'fabrication', label: 'Fabrication', roles: ['ouvrier'] },
     { groupe: 'Production', to: '/conditionnements', icone: 'conditionnement', label: 'Conditionnement', roles: ['ouvrier'] },
     { groupe: 'Production', to: '/stock', icone: 'stock', label: 'Stock', roles: ['ouvrier', 'commercial'] },
     { groupe: 'Production', to: '/lots', icone: 'lots', label: 'Lots', roles: ['ouvrier'] },

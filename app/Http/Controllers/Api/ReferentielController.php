@@ -22,7 +22,7 @@ class ReferentielController extends Controller
             'emplacements' => [Models\Emplacement::class, ['depot_id' => 'required|exists:depots,id', 'code' => 'required|string|max:30', 'libelle' => 'nullable|string', 'type' => 'required|in:stockage,quarantaine,rebut', 'actif' => 'boolean'], ['depot'], 'code'],
             'produits' => [Models\Produit::class, ['code' => 'required|string|max:30', 'nom_fr' => 'required|string', 'nom_ar' => 'nullable|string', 'densite' => 'nullable|numeric|min:0', 'actif' => 'boolean'], [], 'nom_fr'],
             'couleurs' => [Models\Couleur::class, ['code' => 'required|string|max:30', 'nom_fr' => 'required|string', 'nom_ar' => 'nullable|string', 'hex' => 'nullable|string|max:7', 'actif' => 'boolean'], [], 'nom_fr'],
-            'articles' => [Models\Article::class, ['produit_id' => 'required|exists:produits,id', 'couleur_id' => 'required|exists:couleurs,id', 'reference' => 'required|string|max:40', 'seuil_alerte_kg' => 'nullable|numeric|min:0', 'actif' => 'boolean'], ['produit', 'couleur'], 'reference'],
+            'articles' => [Models\Article::class, ['produit_id' => 'required|exists:produits,id', 'couleur_id' => 'nullable|exists:couleurs,id', 'reference' => 'required|string|max:40', 'nature' => 'required|in:fini,matiere,negoce', 'seuil_alerte_kg' => 'nullable|numeric|min:0', 'actif' => 'boolean'], ['produit', 'couleur'], 'reference'],
             'formats' => [Models\Format::class, ['code' => 'required|string|max:20', 'libelle' => 'required|string', 'poids_kg' => 'nullable|numeric|min:0', 'ordre' => 'integer', 'actif' => 'boolean'], ['composants'], 'ordre'],
             'composants' => [Models\Composant::class, ['code' => 'required|string|max:30', 'nom' => 'required|string', 'unite' => 'nullable|string', 'seuil_alerte' => 'nullable|numeric|min:0', 'actif' => 'boolean'], [], 'nom'],
             'fournisseurs' => [Models\Fournisseur::class, ['code' => 'required|string|max:30', 'raison_sociale' => 'required|string', 'telephone' => 'nullable|string', 'adresse' => 'nullable|string', 'nif' => 'nullable|string', 'rc' => 'nullable|string', 'actif' => 'boolean'], [], 'raison_sociale'],
@@ -41,6 +41,10 @@ class ReferentielController extends Controller
         $q = $model::query()->with($with)->orderBy($ordre);
         if (! $request->boolean('tous')) {
             $q->where('actif', true);
+        }
+        // Les matières premières ne sont pas proposées à la vente
+        if ($ressource === 'articles' && ! $request->user()->aRole(Models\User::OUVRIER)) {
+            $q->where('nature', '!=', Models\Article::MATIERE);
         }
 
         return $q->get();

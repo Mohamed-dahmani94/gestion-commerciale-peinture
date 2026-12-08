@@ -48,7 +48,7 @@ class ConditionnementService
                 if ($lot->article_id !== $articleId) {
                     throw new RegleMetier("Le lot {$lot->numero} n'est pas du même produit / couleur.");
                 }
-                if ($lot->type !== Lot::FOURNISSEUR) {
+                if (! $lot->estVrac()) {
                     throw new RegleMetier("Le lot {$lot->numero} n'est pas un lot vrac.");
                 }
                 if ($lot->estBloque()) {

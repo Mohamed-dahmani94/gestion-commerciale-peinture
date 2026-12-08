@@ -16,7 +16,7 @@
             <table class="table">
                 <thead><tr><th>{{ t('Article') }}</th><th v-for="f in ref.formats" :key="f.id">{{ f.libelle }}</th></tr></thead>
                 <tbody>
-                    <tr v-for="a in ref.articles" :key="a.id">
+                    <tr v-for="a in ref.articles.filter((x) => x.nature !== 'matiere')" :key="a.id">
                         <td class="whitespace-nowrap">{{ articleLibelle(a) }}</td>
                         <td v-for="f in ref.formats" :key="f.id">
                             <input v-model="grille[`${a.id}-${f.id}`]" type="number" min="0" step="0.01" class="input w-28 px-2 py-1" :placeholder="clientId ? base[`${a.id}-${f.id}`] ?? '' : ''" />

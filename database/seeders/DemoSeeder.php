@@ -71,6 +71,10 @@ class DemoSeeder extends Seeder
             \App\Models\CompteTresorerie::where('code', 'BANQUE')->where('solde_initial', 0)->update(['solde_initial' => 1500000]);
             $this->call(DemoHistoriqueSeeder::class);
         }
+        // Fabrication et négoce (une seule fois)
+        if (! \App\Models\Recette::exists()) {
+            $this->fabricationDemo($admin, $articles);
+        }
         if (\App\Models\Lot::exists()) {
             return;
         }
@@ -97,6 +101,61 @@ class DemoSeeder extends Seeder
                 ['format_id' => Format::where('code', '1KG')->value('id'), 'quantite' => 50, 'emplacement_id' => $a1->id],
             ],
         ]);
+        auth()->logout();
+    }
+
+    /** Matières premières, recettes, une fabrication et deux articles de négoce. */
+    private function fabricationDemo(User $admin, array $articles): void
+    {
+        $matiere = fn ($code, $fr, $ar, $densite = null) => Article::firstOrCreate(['reference' => "MP-{$code}"], [
+            'produit_id' => Produit::firstOrCreate(['code' => $code], ['nom_fr' => $fr, 'nom_ar' => $ar, 'densite' => $densite])->id, 'nature' => 'matiere', 'seuil_alerte_kg' => 100,
+        ]);
+        $resine = $matiere('RES', 'Résine acrylique', 'راتنج أكريليك', 1.05);
+        $tio2 = $matiere('TIO2', 'Dioxyde de titane', 'ثاني أكسيد التيتانيوم');
+        $caco3 = $matiere('CACO3', 'Carbonate de calcium', 'كربونات الكالسيوم');
+
+        $unite = Format::firstOrCreate(['code' => 'U'], ['libelle' => 'Unité', 'poids_kg' => 1, 'ordre' => 99]);
+        $negoce = fn ($code, $fr, $ar, $prix) => tap(Article::firstOrCreate(['reference' => "NEG-{$code}"], [
+            'produit_id' => Produit::firstOrCreate(['code' => $code], ['nom_fr' => $fr, 'nom_ar' => $ar])->id, 'nature' => 'negoce',
+        ]), fn ($a) => Tarif::firstOrCreate(['client_id' => null, 'article_id' => $a->id, 'format_id' => $unite->id], ['prix_ttc' => $prix]));
+        $rouleau = $negoce('ROUL22', 'Rouleau 22 cm', 'رولو 22 سم', 650);
+        $pinceau = $negoce('PINC50', 'Pinceau 50 mm', 'فرشاة 50 مم', 280);
+
+        $r1 = \App\Models\Recette::create(['article_id' => $articles[0]->id, 'nom' => 'Vinylique blanc pur', 'quantite_base_kg' => 100, 'notes' => 'Résine, puis TiO2 sous agitation, puis carbonate. Mélange 20 min.']);
+        foreach ([[$resine, 35], [$tio2, 20], [$caco3, 45]] as $i => [$a, $kg]) {
+            $r1->lignes()->create(['article_id' => $a->id, 'quantite_kg' => $kg, 'ordre' => $i]);
+        }
+        $r2 = \App\Models\Recette::create(['article_id' => $articles[2]->id, 'nom' => 'Vinylique ivoire clair', 'quantite_base_kg' => 100]);
+        foreach ([[$resine, 35], [$tio2, 15], [$caco3, 50]] as $i => [$a, $kg]) {
+            $r2->lignes()->create(['article_id' => $a->id, 'quantite_kg' => $kg, 'ordre' => $i]);
+        }
+
+        auth()->login($admin);
+        $fourn = Fournisseur::firstOrCreate(['code' => 'F002'], ['raison_sociale' => 'Chimie Industrielle Algérie', 'telephone' => '0770 00 00 00']);
+        $vrac = Emplacement::where('code', 'VRAC')->first();
+        $a1 = Emplacement::where('code', 'A1')->first();
+        app(ReceptionService::class)->creer([
+            'fournisseur_id' => $fourn->id, 'depot_id' => $vrac->depot_id, 'date' => now()->subDays(6)->toDateString(), 'reference_fournisseur' => 'FC-2291',
+            'lignes' => [
+                ['type' => 'vrac', 'article_id' => $resine->id, 'numero_lot_fournisseur' => 'RA-5521', 'dlu' => now()->addMonths(9)->toDateString(), 'conditionnement_fournisseur' => 'Fût', 'nb_colis' => 3, 'quantite' => 600, 'unite' => 'kg', 'prix_unitaire' => 320, 'emplacement_id' => $vrac->id],
+                ['type' => 'vrac', 'article_id' => $tio2->id, 'numero_lot_fournisseur' => 'TI-0907', 'dlu' => now()->addYears(2)->toDateString(), 'conditionnement_fournisseur' => 'Sac', 'nb_colis' => 14, 'quantite' => 350, 'unite' => 'kg', 'prix_unitaire' => 610, 'emplacement_id' => $vrac->id],
+                ['type' => 'vrac', 'article_id' => $caco3->id, 'numero_lot_fournisseur' => 'CC-1184', 'conditionnement_fournisseur' => 'Sac', 'nb_colis' => 30, 'quantite' => 750, 'unite' => 'kg', 'prix_unitaire' => 28, 'emplacement_id' => $vrac->id],
+            ],
+        ]);
+        app(ReceptionService::class)->creer([
+            'fournisseur_id' => $fourn->id, 'depot_id' => $a1->depot_id, 'date' => now()->subDays(5)->toDateString(), 'reference_fournisseur' => 'FC-2302',
+            'lignes' => [
+                ['type' => 'negoce', 'article_id' => $rouleau->id, 'format_id' => $unite->id, 'quantite' => 60, 'prix_unitaire' => 380, 'emplacement_id' => $a1->id],
+                ['type' => 'negoce', 'article_id' => $pinceau->id, 'format_id' => $unite->id, 'quantite' => 120, 'prix_unitaire' => 140, 'emplacement_id' => $a1->id],
+            ],
+        ]);
+
+        // Un ordre de fabrication de 400 kg selon la recette 1
+        $svc = app(\App\Services\FabricationService::class);
+        $conso = collect($svc->besoins($r1, 400)['lignes'])->flatMap(fn ($l) => collect($l['lots'])->filter(fn ($x) => $x['propose'] > 0)
+            ->map(fn ($x) => ['lot_id' => $x['lot_id'], 'emplacement_id' => $x['emplacement_id'], 'quantite_kg' => $x['propose']]))->values()->all();
+        $svc->fabriquer(['article_id' => $articles[0]->id, 'recette_id' => $r1->id, 'date' => now()->subDays(2)->toDateString(), 'quantite_prevue_kg' => 400,
+            'quantite_produite_kg' => 394, 'emplacement_id' => $vrac->id, 'notes' => 'Perte au nettoyage de la cuve', 'consommations' => $conso]);
         auth()->logout();
     }
 }

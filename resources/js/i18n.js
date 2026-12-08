@@ -117,6 +117,32 @@ Object.assign(ar, {
     'Voir le stock': 'عرض الستوك',
 });
 
+
+// Fabrication, recettes et négoce
+Object.assign(ar, {
+    'Fabrication': 'التصنيع', 'Transformer les matières premières en produit fini': 'تحويل المواد الأولية إلى منتج نهائي',
+    'Nouvelle recette': 'وصفة جديدة', 'Nouvelle fabrication': 'تصنيع جديد', 'Ordres de fabrication': 'أوامر التصنيع', 'Recettes': 'الوصفات',
+    'Aucune fabrication pour le moment.': 'لا يوجد تصنيع حاليا.', 'Rendement': 'المردود', 'Aucune recette.': 'لا توجد وصفات.',
+    'Créez une recette : les matières premières et leurs quantités pour une quantité de produit fini.': 'أنشئ وصفة: المواد الأولية وكمياتها لكمية من المنتج النهائي.',
+    'pour': 'لـ', 'Inactive': 'غير مفعلة', 'Active': 'مفعلة', 'Fabriquer': 'تصنيع', 'Modifier la recette': 'تعديل الوصفة',
+    'Nom de la recette': 'اسم الوصفة', 'ex. Vinylique blanc standard': 'مثال: فينيل أبيض عادي', 'Produit fini obtenu': 'المنتج النهائي المحصل',
+    'Pour (kg)': 'لـ (كغ)', 'Matières premières': 'المواد الأولية', 'Ajouter une matière': 'إضافة مادة', 'Total des matières': 'مجموع المواد',
+    'Aucune matière première : créez des articles de nature « Matière première » dans Paramètres → Articles.': 'لا توجد مواد أولية: أنشئ مواد من نوع « مادة أولية » في الإعدادات ← المواد.',
+    "Ordre d'ajout, temps de mélange...": 'ترتيب الإضافة، مدة الخلط...',
+    'Matières utilisées': 'المواد المستعملة', 'Obtenu': 'المحصل', 'Lot créé': 'اللوط المنشأ', 'Mettre en bidons': 'تعبئة في بيدونات',
+    'Voir le lot': 'عرض اللوط', 'Produit à fabriquer': 'المنتج المراد تصنيعه', 'Sans recette': 'بدون وصفة',
+    'Aucune recette : saisissez les matières à la main.': 'لا توجد وصفة: أدخل المواد يدويا.', 'Créer une recette': 'إنشاء وصفة',
+    'Produit fini': 'منتج نهائي', 'Quantité à produire (kg)': 'الكمية المراد إنتاجها (كغ)', 'Matières premières utilisées': 'المواد الأولية المستعملة',
+    'Prévu': 'المقرر', 'Pris': 'المأخوذ', 'Stock insuffisant': 'الستوك غير كاف', 'il manque': 'ينقص',
+    'Aucun lot disponible en stock.': 'لا يوجد لوط متوفر في الستوك.', 'Produit obtenu': 'المنتج المحصل', 'Quantité obtenue (kg)': 'الكمية المحصلة (كغ)',
+    'sinon la plus proche des matières': 'وإلا الأقرب من المواد', 'Plus que les matières pesées (eau, solvant non suivis ?)': 'أكثر من المواد الموزونة (ماء أو مذيب غير مسجل؟)',
+    'Valider la fabrication': 'تأكيد التصنيع', 'Vrac (kg ou L)': 'سايب (كغ أو لتر)', 'Négoce : prêt à vendre': 'تجارة: جاهز للبيع', 'Négoce': 'تجارة',
+    'Négoce (revendu tel quel)': 'تجارة (يعاد بيعه كما هو)', 'Matière première': 'مادة أولية', 'Poids unitaire (kg)': 'وزن الوحدة (كغ)',
+    'unités': 'وحدات', 'unité': 'وحدة', 'facultatif': 'اختياري', 'Prêt à vendre (bidons et négoce)': 'جاهز للبيع (بيدونات وتجارة)',
+    'Fabriqué': 'مصنّع', 'Produits en vrac (à conditionner)': 'منتجات سايبة (للتعبئة)', 'Nature': 'النوع', 'Couleur (facultatif)': 'اللون (اختياري)',
+    'Fabrication (matières utilisées)': 'تصنيع (مواد مستعملة)', 'Fabrication (produit obtenu)': 'تصنيع (منتج محصل)',
+});
+
 export const i18n = reactive({ locale: localStorage.getItem('locale') || 'fr' });
 
 export function t(texte) {
@@ -138,7 +164,7 @@ export function nom(o) {
 
 export function articleLibelle(a) {
     if (!a) return '';
-    return `${nom(a.produit)} — ${nom(a.couleur)}`;
+    return a.couleur ? `${nom(a.produit)} — ${nom(a.couleur)}` : nom(a.produit);
 }
 
 // En arabe, un montant « 12 500 DA » doit rester d'un bloc, de gauche à droite (isolation Unicode)

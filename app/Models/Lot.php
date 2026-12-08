@@ -10,6 +10,12 @@ class Lot extends Model
 
     public const INTERNE = 'interne';
 
+    /** Vrac fabriqué à l'usine à partir de matières premières (quantités en kg). */
+    public const FABRICATION = 'fabrication';
+
+    /** Types de lots en vrac (kg) : achetés ou fabriqués. Les lots « interne » sont en unités vendables. */
+    public const VRAC = [self::FOURNISSEUR, self::FABRICATION];
+
     public const DISPONIBLE = 'disponible';
 
     public const BLOQUE = 'bloque';
@@ -34,6 +40,7 @@ class Lot extends Model
     public function fournisseur() { return $this->belongsTo(Fournisseur::class); }
     public function receptionLigne() { return $this->belongsTo(ReceptionLigne::class); }
     public function conditionnement() { return $this->belongsTo(Conditionnement::class); }
+    public function fabrication() { return $this->belongsTo(Fabrication::class); }
     public function stocks() { return $this->hasMany(Stock::class); }
 
     /** Lots sources (amont) avec les kg utilisés. */
@@ -41,6 +48,11 @@ class Lot extends Model
 
     /** Lots produits à partir de ce lot (aval). */
     public function derives() { return $this->hasMany(LotOrigine::class, 'source_lot_id'); }
+
+    public function estVrac(): bool
+    {
+        return in_array($this->type, self::VRAC, true);
+    }
 
     public function estBloque(): bool
     {

@@ -23,4 +23,5 @@ class ReceptionLigne extends Model
     public function lot() { return $this->belongsTo(Lot::class); }
     public function article() { return $this->belongsTo(Article::class); }
     public function composant() { return $this->belongsTo(Composant::class); }
+    public function format() { return $this->belongsTo(Format::class); }
 }

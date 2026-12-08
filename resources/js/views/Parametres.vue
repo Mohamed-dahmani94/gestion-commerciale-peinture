@@ -28,6 +28,7 @@ const onglets = [
 const utilisateurs = vref([]);
 const commerciaux = vref([]);
 const actif = { k: 'actif', l: 'Actif', type: 'bool' };
+const NATURES = { fini: 'Produit fini', matiere: 'Matière première', negoce: 'Négoce (revendu tel quel)' };
 const opt = (liste, l) => () => liste().map((x) => ({ v: x.id, l: l(x) }));
 
 const config = {
@@ -53,11 +54,13 @@ const config = {
     },
     articles: {
         url: 'ref/articles',
-        colonnes: [{ k: 'reference', l: 'Référence' }, { k: 'produit', l: 'Produit', f: (r) => r.produit?.nom_fr }, { k: 'couleur', l: 'Couleur', f: (r) => r.couleur?.nom_fr },
+        colonnes: [{ k: 'reference', l: 'Référence' }, { k: 'nature', l: 'Nature', f: (r) => t(NATURES[r.nature]) }, { k: 'produit', l: 'Produit', f: (r) => r.produit?.nom_fr }, { k: 'couleur', l: 'Couleur', f: (r) => r.couleur?.nom_fr ?? '—' },
             { k: 'seuil_alerte_kg', l: 'Seuil d\'alerte' }, { k: 'actif', l: 'Actif' }],
-        champs: [{ k: 'produit_id', l: 'Produit', req: true, options: opt(() => ref.produits, (x) => x.nom_fr) },
-            { k: 'couleur_id', l: 'Couleur', req: true, options: opt(() => ref.couleurs, (x) => `${x.code} — ${x.nom_fr}`) },
+        champs: [{ k: 'nature', l: 'Nature', req: true, options: () => Object.entries(NATURES).map(([v, l]) => ({ v, l: t(l) })) },
+            { k: 'produit_id', l: 'Produit', req: true, options: opt(() => ref.produits, (x) => x.nom_fr) },
+            { k: 'couleur_id', l: 'Couleur (facultatif)', options: opt(() => ref.couleurs, (x) => `${x.code} — ${x.nom_fr}`) },
             { k: 'reference', l: 'Référence', req: true }, { k: 'seuil_alerte_kg', l: 'Seuil d\'alerte', type: 'number' }, actif],
+        defauts: { actif: true, nature: 'fini' },
     },
     formats: {
         url: 'ref/formats',
