@@ -75,7 +75,7 @@ Object.assign(ar, {
     '7 jours': '7 أيام', '30 jours': '30 يوم', 'Ce mois': 'هذا الشهر', '3 mois': '3 أشهر', 'Cette année': 'هذه السنة', '12 mois': '12 شهر',
     'Entrez vos identifiants pour continuer.': 'أدخل معلوماتك للمتابعة.', 'Fonctionne aussi sans réseau, une fois connecté.': 'يخدم حتى بلا ريزو بعد الدخول.',
     'erreur(s)': 'خطأ', 'Plafond dépassé': 'تجاوز السقف', 'Changer': 'تغيير', 'Nom, code ou téléphone': 'الاسم، الرمز أو الهاتف', 'Aucun client': 'لا يوجد زبون',
-    'Enlèvement': 'استلام من المصنع', 'Choisir un article': 'اختر مادة', 'en stock': 'في المخزون', 'rupture': 'نفد المخزون', 'Pas de prix pour ce format.': 'لا يوجد سعر لهذا الحجم.', 'ligne(s)': 'سطر', 'Peinture': 'الصباغة', 'Retour': 'رجوع', 'Imprimer': 'طباعة',
+    'Enlèvement': 'استلام من المصنع', 'Choisir un article': 'اختر مادة', 'Aucun BL en attente de livraison.': 'لا يوجد وصل في انتظار التسليم.', 'Aucun bon de livraison.': 'لا توجد وصولات تسليم.', 'Voir tous les BL': 'عرض كل الوصولات', 'en stock': 'في المخزون', 'rupture': 'نفد المخزون', 'Pas de prix pour ce format.': 'لا يوجد سعر لهذا الحجم.', 'ligne(s)': 'سطر', 'Peinture': 'الصباغة', 'Retour': 'رجوع', 'Imprimer': 'طباعة',
 });
 
 // Trésorerie, fournisseurs, soldes
