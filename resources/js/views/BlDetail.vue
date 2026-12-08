@@ -24,20 +24,30 @@
                 <div>{{ bl.client.adresse }} {{ bl.client.wilaya }} · {{ bl.client.telephone }}</div>
                 <div class="text-xs"><span v-if="bl.client.rc">RC {{ bl.client.rc }} · </span><span v-if="bl.client.nif">NIF {{ bl.client.nif }}</span></div>
             </div>
+            <!-- Sur téléphone : lot et prix unitaire passent sous la désignation, pour tenir dans l'écran -->
             <table class="table mt-2">
-                <thead><tr><th>{{ d('Désignation', 'التعيين') }}</th><th>{{ d('Lot', 'اللوط') }}</th><th>{{ d('Qté', 'الكمية') }}</th><th>{{ d('P.U. TTC', 'السعر') }}</th><th class="text-end">{{ d('Montant', 'المبلغ') }}</th></tr></thead>
+                <thead><tr><th>{{ d('Désignation', 'التعيين') }}</th><th class="hidden sm:table-cell print:table-cell">{{ d('Lot', 'اللوط') }}</th><th class="text-center">{{ d('Qté', 'الكمية') }}</th><th class="hidden sm:table-cell print:table-cell">{{ d('P.U. TTC', 'السعر') }}</th><th class="text-end">{{ d('Montant', 'المبلغ') }}</th></tr></thead>
                 <tbody>
                     <tr v-for="l in bl.lignes" :key="l.id">
-                        <td>{{ langueDoc === 'ar' ? (l.article.produit.nom_ar || l.article.produit.nom_fr) : l.article.produit.nom_fr }} —
-                            {{ langueDoc === 'ar' ? (l.article.couleur.nom_ar || l.article.couleur.nom_fr) : l.article.couleur.nom_fr }} · {{ fmt.n(l.poids_unitaire_kg) }} kg</td>
-                        <td class="font-mono text-xs">{{ l.lot.numero }}<div v-if="l.lot.dlu" class="text-slate-500">DLU {{ fmt.date(l.lot.dlu) }}</div></td>
-                        <td>{{ l.quantite }}</td>
-                        <td>{{ fmt.da(l.prix_unitaire_ttc) }}<span v-if="Number(l.remise_pct)" class="text-xs"> −{{ Number(l.remise_pct) }}%</span></td>
-                        <td class="text-end">{{ fmt.da(l.montant_ttc) }}</td>
+                        <td class="whitespace-normal">{{ designation(l) }}
+                            <div class="font-mono text-xs text-slate-500 sm:hidden print:hidden">{{ l.lot.numero }}<span v-if="l.lot.dlu"> · DLU {{ fmt.date(l.lot.dlu) }}</span></div>
+                            <div class="text-xs text-slate-500 sm:hidden print:hidden">{{ fmt.da(l.prix_unitaire_ttc) }}<span v-if="Number(l.remise_pct)"> −{{ Number(l.remise_pct) }}%</span></div></td>
+                        <td class="hidden font-mono text-xs sm:table-cell print:table-cell">{{ l.lot.numero }}<div v-if="l.lot.dlu" class="text-slate-500">DLU {{ fmt.date(l.lot.dlu) }}</div></td>
+                        <td class="text-center">{{ l.quantite }}</td>
+                        <td class="hidden sm:table-cell print:table-cell">{{ fmt.da(l.prix_unitaire_ttc) }}<span v-if="Number(l.remise_pct)" class="text-xs"> −{{ Number(l.remise_pct) }}%</span></td>
+                        <td class="text-end whitespace-nowrap">{{ fmt.da(l.montant_ttc) }}</td>
                     </tr>
-                    <tr><td colspan="2" class="text-xs">{{ totalBidons }} {{ d('bidons', 'بيدون') }} · {{ fmt.n(totalKg) }} kg</td><td colspan="2" class="text-end font-bold">{{ d('Total TTC', 'المجموع') }}</td><td class="text-end font-bold">{{ fmt.da(bl.total_ttc) }}</td></tr>
                 </tbody>
             </table>
+            <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t px-3 py-3">
+                <span class="flex-1 text-xs text-slate-600">
+                    <template v-if="totalBidons">{{ totalBidons }} {{ d('bidons', 'بيدون') }} · {{ fmt.n(totalKg) }} kg</template>
+                    <template v-if="totalBidons && totalUnites"> · </template>
+                    <template v-if="totalUnites">{{ totalUnites }} {{ d('unités', 'وحدة') }}</template>
+                </span>
+                <b>{{ d('Total TTC', 'المجموع') }}</b>
+                <b class="tabular">{{ fmt.da(bl.total_ttc) }}</b>
+            </div>
             <div class="mt-6 grid grid-cols-2 gap-4 text-sm">
                 <div>{{ d('Livreur', 'الموزع') }} : {{ bl.livreur?.name }}</div>
                 <div class="h-20 border-t pt-1">{{ d('Signature et cachet du client', 'توقيع وختم الزبون') }}
@@ -68,7 +78,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { aRole, api, auth, get, post } from '../api';
-import { i18n, t } from '../i18n';
+import { fmt, i18n, t } from '../i18n';
 import { etat, operation } from '../offline';
 import Message from '../components/Message.vue';
 import SignaturePad from '../components/SignaturePad.vue';
@@ -86,8 +96,16 @@ const photo = ref(null);
 const envoi = ref(false);
 const langueDoc = ref(i18n.locale);
 const d = (fr, ar) => langueDoc.value === 'ar' ? ar : fr;
-const totalBidons = computed(() => bl.value.lignes.reduce((s, l) => s + l.quantite, 0));
-const totalKg = computed(() => bl.value.lignes.reduce((s, l) => s + l.quantite * l.poids_unitaire_kg, 0));
+// Un article de négoce (rouleau, pinceau…) n'a ni couleur ni poids : il se compte à l'unité.
+const estNegoce = (l) => l.article?.nature === 'negoce';
+const nomDe = (o) => o ? (langueDoc.value === 'ar' ? (o.nom_ar || o.nom_fr) : o.nom_fr) : null;
+function designation(l) {
+    const texte = [nomDe(l.article?.produit), nomDe(l.article?.couleur)].filter(Boolean).join(' — ');
+    return estNegoce(l) ? texte : `${texte} · ${fmt.n(l.poids_unitaire_kg)} kg`;
+}
+const totalBidons = computed(() => bl.value.lignes.filter((l) => !estNegoce(l)).reduce((s, l) => s + l.quantite, 0));
+const totalUnites = computed(() => bl.value.lignes.filter(estNegoce).reduce((s, l) => s + l.quantite, 0));
+const totalKg = computed(() => bl.value.lignes.filter((l) => !estNegoce(l)).reduce((s, l) => s + l.quantite * l.poids_unitaire_kg, 0));
 const peutLivrer = computed(() => bl.value?.statut === 'prepare' && (aRole('ouvrier') || (auth.user.role === 'livreur' && bl.value.livreur_id === auth.user.id)));
 
 async function charger() {

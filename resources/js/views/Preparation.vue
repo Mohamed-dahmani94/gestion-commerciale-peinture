@@ -42,7 +42,7 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { get, post } from '../api';
-import { t } from '../i18n';
+import { articleLibelle, t } from '../i18n';
 import Message from '../components/Message.vue';
 import ScanCamera from '../components/ScanCamera.vue';
 
@@ -75,7 +75,7 @@ async function suggerer(l) {
     if (servi(l) < l.quantite) Object.assign(msgScan, { texte: `Stock insuffisant : ${articleTexte(l)} — ${servi(l)} / ${l.quantite}`, type: 'info' });
 }
 
-const articleTexte = (l) => `${l.article.produit.nom_fr} ${l.article.couleur.nom_fr} ${l.format.libelle}`;
+const articleTexte = (l) => `${articleLibelle(l.article)} ${l.format.libelle}`;
 
 function ajouterPrise(l, x) {
     const p = l.prises.find((p) => p.lot_id === x.lot_id && p.emplacement_id === x.emplacement_id);
