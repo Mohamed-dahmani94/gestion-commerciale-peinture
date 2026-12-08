@@ -43,7 +43,17 @@
         </header>
 
         <main class="mx-auto max-w-7xl px-3 py-4 md:px-8 md:py-8">
-            <router-view v-slot="{ Component, route }">
+            <!-- Si un écran plante, on l'explique au lieu de laisser une page blanche -->
+            <div v-if="erreurPage" class="card mx-auto max-w-lg space-y-3 text-center">
+                <p class="font-semibold text-slate-900">{{ t('Cette page n\'a pas pu s\'afficher.') }}</p>
+                <p class="text-sm text-slate-500">{{ t('Rechargez l\'application ; si le problème continue, envoyez une capture de ce message.') }}</p>
+                <p class="break-words rounded-lg bg-slate-50 p-2 font-mono text-xs text-slate-500">{{ erreurPage }}</p>
+                <div class="flex justify-center gap-2">
+                    <button class="btn-primary" @click="recharger">{{ t('Recharger') }}</button>
+                    <button class="btn-secondary" @click="erreurPage = ''; router.back()">{{ t('Retour') }}</button>
+                </div>
+            </div>
+            <router-view v-else v-slot="{ Component, route }">
                 <transition name="page" mode="out-in"><component :is="Component" :key="route.path" /></transition>
             </router-view>
         </main>
@@ -97,7 +107,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onErrorCaptured, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { auth, post, setSession } from './api';
 import { i18n, setLocale, t } from './i18n';
@@ -109,7 +119,18 @@ import EtatSync from './components/EtatSync.vue';
 const router = useRouter();
 const route = useRoute();
 const feuille = ref(false);
-watch(() => route.fullPath, () => { feuille.value = false; });
+const erreurPage = ref('');
+watch(() => route.fullPath, () => { feuille.value = false; erreurPage.value = ''; });
+onErrorCaptured((e) => {
+    erreurPage.value = e?.message || String(e);
+    console.error(e);
+    return false;
+});
+// Recharge en récupérant la dernière version publiée (service worker compris).
+async function recharger() {
+    try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* sans importance */ }
+    location.reload();
+}
 
 // roles : qui voit l'entrée (l'admin voit tout ; [] = admin seulement)
 const MENU = [
