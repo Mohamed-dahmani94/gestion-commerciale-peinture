@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BonLivraison;
 use App\Models\Client;
+use App\Models\Commande;
 use App\Models\Reglement;
 use App\Models\Retour;
 
@@ -23,6 +24,26 @@ class CompteClientService
         $avoirs = (float) Retour::where('client_id', $id)->whereIn('statut', ['recu', 'traite'])->sum('montant_ttc');
 
         return round($livre - $regle - $avoirs, 2);
+    }
+
+    /**
+     * Encours = commandes validées pas encore livrées (montant restant après les BL non annulés).
+     * Sert au contrôle du plafond : sans lui, plusieurs commandes sous le plafond le dépassent ensemble.
+     */
+    public function encours(Client|int $client, ?int $saufCommandeId = null): float
+    {
+        $id = $client instanceof Client ? $client->id : $client;
+
+        $commandes = Commande::where('client_id', $id)->where('statut', 'validee')
+            ->when($saufCommandeId, fn ($q, $c) => $q->whereKeyNot($c))
+            ->get(['id', 'total_ttc']);
+        if ($commandes->isEmpty()) {
+            return 0.0;
+        }
+        $servi = BonLivraison::whereIn('commande_id', $commandes->pluck('id'))->where('statut', '!=', 'annule')
+            ->groupBy('commande_id')->selectRaw('commande_id, sum(total_ttc) as t')->pluck('t', 'commande_id');
+
+        return round($commandes->sum(fn ($c) => max(0, (float) $c->total_ttc - (float) ($servi[$c->id] ?? 0))), 2);
     }
 
     public function detail(Client $client): array

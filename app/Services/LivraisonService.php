@@ -35,6 +35,7 @@ class LivraisonService
             ->where('lots.format_id', $formatId)
             ->where('emplacements.type', 'stockage')
             ->where('stocks.quantite', '>', 0)
+            ->where(fn ($w) => $w->whereNull('lots.dlu')->orWhere('lots.dlu', '>=', now()->toDateString()))
             ->when($poidsLibre, fn ($q) => $q->where('lots.poids_unitaire_kg', $poidsLibre))
             ->when($depotId, fn ($q) => $q->where('emplacements.depot_id', $depotId))
             ->orderByRaw('lots.dlu is null')->orderBy('lots.dlu')->orderBy('lots.id')
@@ -194,6 +195,9 @@ class LivraisonService
         }
         if ($lot->estBloque()) {
             throw new RegleMetier($p."le lot {$lot->numero} est BLOQUÉ ({$lot->motif_blocage}).");
+        }
+        if ($lot->dlu && $lot->dlu->lt(now()->startOfDay())) {
+            throw new RegleMetier($p."le lot {$lot->numero} est périmé (DLU {$lot->dlu->format('d/m/Y')}).");
         }
         if ($lot->article_id !== $cl->article_id || $lot->format_id !== $cl->format_id
             || abs((float) $lot->poids_unitaire_kg - (float) $cl->poids_unitaire_kg) > 0.0005) {

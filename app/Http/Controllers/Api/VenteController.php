@@ -70,6 +70,9 @@ class VenteController extends Controller
 
     public function annulerCommande(Request $request, Commande $commande)
     {
+        $user = $request->user();
+        abort_unless(ClientController::visibles($user)->whereKey($commande->client_id)->exists(), 403, 'Ce client n\'est pas dans votre portefeuille.');
+        abort_if($user->role === User::COMMERCIAL && $commande->commercial_id !== $user->id && $commande->user_id !== $user->id, 403, 'Cette commande n\'est pas la vôtre.');
         abort_if($commande->bonsLivraison()->where('statut', '!=', 'annule')->exists(), 422, 'La commande a déjà un BL : annulez d\'abord le BL.');
         $commande->update(['statut' => 'annulee']);
         Journal::log('commande.annulee', $commande);

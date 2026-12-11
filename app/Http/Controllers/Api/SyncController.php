@@ -106,9 +106,18 @@ class SyncController extends Controller
     {
         $valider = fn (array $regles) => Validator::make($data, $regles)->validate();
 
+        // Mêmes rôles que les routes directes (routes/api.php) ; l'admin passe toujours
+        $roles = [
+            'commande' => [User::COMMERCIAL],
+            'retour' => [User::COMMERCIAL, User::LIVREUR],
+            'reglement' => [User::COMMERCIAL, User::LIVREUR],
+            'livraison' => [User::OUVRIER, User::LIVREUR],
+            'client' => [User::COMMERCIAL],
+        ];
+        abort_unless($user->aRole(...$roles[$type]), 403, 'Accès refusé pour votre rôle.');
+
         switch ($type) {
             case 'commande':
-                abort_unless($user->aRole(User::COMMERCIAL), 403);
                 $d = $valider(VenteController::reglesCommande());
                 ClientController::visibles($user)->findOrFail($d['client_id']);
 
