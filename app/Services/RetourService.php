@@ -71,7 +71,13 @@ class RetourService
                     throw new RegleMetier("Lot {$lot->numero} : {$qLivree} livrés, ".($qRendue)." déjà retournés, impossible d'en retourner {$n}.");
                 }
 
-                $blLigne = ! empty($l['bl_ligne_id']) ? BlLigne::findOrFail($l['bl_ligne_id']) : (clone $livres)->latest('id')->first();
+                // Le prix remboursé vient de la ligne de BL : elle doit porter ce lot et avoir été livrée à ce client
+                $blLigne = ! empty($l['bl_ligne_id'])
+                    ? (clone $livres)->whereKey($l['bl_ligne_id'])->first()
+                    : (clone $livres)->latest('id')->first();
+                if (! $blLigne) {
+                    throw new RegleMetier('Ligne '.($i + 1)." : cette ligne de BL ne correspond pas au lot {$lot->numero} livré à ce client.");
+                }
                 $pu = round((float) $blLigne->prix_unitaire_ttc * (1 - (float) $blLigne->remise_pct / 100), 2);
                 $montant = round($pu * $n, 2);
                 $retour->lignes()->create([

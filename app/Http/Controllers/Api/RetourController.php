@@ -56,8 +56,11 @@ class RetourController extends Controller
             ->latest('date')->latest('id')->paginate(50);
     }
 
-    public function show(Retour $retour)
+    public function show(Request $request, Retour $retour)
     {
+        $user = $request->user();
+        abort_if($user->role !== User::ADMIN && $user->role !== User::OUVRIER && $retour->user_id !== $user->id, 403);
+
         return $retour->load('client', 'lignes.lot.article.produit', 'lignes.lot.article.couleur', 'lignes.lot.format');
     }
 

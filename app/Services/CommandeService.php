@@ -76,9 +76,11 @@ class CommandeService
             }
             $commande->total_ttc = round($total, 2);
 
-            // Plafond de crédit : au-delà, la commande attend la validation de l'administrateur
+            // Plafond de crédit : solde + commandes validées non livrées + cette commande.
+            // Au-delà, la commande attend la validation de l'administrateur.
             $plafond = (float) $client->plafond_credit;
-            if ($plafond > 0 && $this->compte->solde($client) + $commande->total_ttc > $plafond
+            $engage = $this->compte->solde($client) + $this->compte->encours($client, $commande->id);
+            if ($plafond > 0 && $engage + $commande->total_ttc > $plafond
                 && ! $user->droitCommercial('peut_depasser_plafond')) {
                 $commande->statut = 'en_attente_validation';
                 $commande->motif_attente = 'Dépassement du plafond de crédit';
