@@ -27,13 +27,20 @@ class FournisseurController extends Controller
 
     public function show(Fournisseur $fournisseur)
     {
+        $receptions = $fournisseur->receptions()->with('lignes.article.produit', 'lignes.article.couleur', 'lignes.composant', 'lignes.lot:id,numero,statut')
+            ->latest('date')->latest('id')->limit(100)->get();
+        $paye = $this->tresorerie->payeParReception($receptions->pluck('id')->all());
+        $receptions->each(function ($r) use ($paye) {
+            $r->setAttribute('paye', $paye[$r->id] ?? 0.0);
+            $r->setAttribute('reste', round(max(0, (float) $r->montant_ttc - ($paye[$r->id] ?? 0)), 2));
+        });
+
         return [
             'fournisseur' => $fournisseur,
             'compte' => $this->tresorerie->compteFournisseur($fournisseur),
             'releve' => $this->tresorerie->releveFournisseur($fournisseur),
-            'receptions' => $fournisseur->receptions()->with('lignes.article.produit', 'lignes.article.couleur', 'lignes.composant', 'lignes.lot:id,numero,statut')
-                ->latest('date')->latest('id')->limit(100)->get(),
-            'paiements' => $fournisseur->paiements()->with('compte:id,nom,nom_ar', 'user:id,name')->latest('date')->latest('id')->limit(100)->get(),
+            'receptions' => $receptions,
+            'paiements' => $fournisseur->paiements()->with('compte:id,nom,nom_ar', 'user:id,name', 'reception:id,numero')->latest('date')->latest('id')->limit(100)->get(),
         ];
     }
 

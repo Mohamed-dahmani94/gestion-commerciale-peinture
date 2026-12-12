@@ -61,7 +61,37 @@ class RetourController extends Controller
         $user = $request->user();
         abort_if($user->role !== User::ADMIN && $user->role !== User::OUVRIER && $retour->user_id !== $user->id, 403);
 
-        return $retour->load('client', 'lignes.lot.article.produit', 'lignes.lot.article.couleur', 'lignes.lot.format');
+        $retour->load('client', 'lignes.lot.article.produit', 'lignes.lot.article.couleur', 'lignes.lot.format');
+        $svc = app(RetourService::class);
+
+        return array_merge($retour->toArray(), [
+            'rembourse' => $svc->dejaRembourse($retour),
+            'remboursable' => $this->peutRembourser($user, $retour) ? $svc->remboursable($retour) : 0.0,
+        ]);
+    }
+
+    /** Admin, ou celui qui a saisi le retour, ou le commercial du client. */
+    private function peutRembourser(User $user, Retour $retour): bool
+    {
+        if ($user->role === User::ADMIN) {
+            return true;
+        }
+        if (! in_array($user->role, [User::COMMERCIAL, User::LIVREUR], true)) {
+            return false;
+        }
+        if (! ClientController::visibles($user)->whereKey($retour->client_id)->exists()) {
+            return false;
+        }
+
+        return $retour->user_id === $user->id || $retour->client?->commercial_id === $user->id;
+    }
+
+    public function rembourser(Request $request, Retour $retour, RetourService $svc)
+    {
+        abort_unless($this->peutRembourser($request->user(), $retour), 403, 'Vous ne pouvez pas rembourser ce retour.');
+        $d = $request->validate(['montant' => 'required|numeric|gt:0', 'uuid' => 'nullable|uuid']);
+
+        return response()->json($svc->rembourser($retour, (float) $d['montant'], $request->user(), $d['uuid'] ?? null), 201);
     }
 
     public function declarer(Request $request, RetourService $svc)
@@ -76,10 +106,9 @@ class RetourController extends Controller
     {
         $d = $request->validate([
             'emplacement_id' => 'required|exists:emplacements,id',
-            'mode' => 'nullable|in:avoir,especes',
         ]);
 
-        return $svc->receptionner($retour, $d['emplacement_id'], $request->user(), $d['mode'] ?? null);
+        return $svc->receptionner($retour, $d['emplacement_id'], $request->user());
     }
 
     public function decider(Request $request, RetourLigne $ligne, RetourService $svc)

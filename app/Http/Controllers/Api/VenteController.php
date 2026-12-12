@@ -80,6 +80,17 @@ class VenteController extends Controller
         return $commande;
     }
 
+    /** Solder une commande servie en partie : le reste ne sera pas livré. */
+    public function solderCommande(Request $request, Commande $commande, CommandeService $svc)
+    {
+        $user = $request->user();
+        abort_unless(ClientController::visibles($user)->whereKey($commande->client_id)->exists(), 403, 'Ce client n\'est pas dans votre portefeuille.');
+        abort_if($user->role === User::COMMERCIAL && $commande->commercial_id !== $user->id && $commande->user_id !== $user->id, 403, 'Cette commande n\'est pas la vôtre.');
+        $d = $request->validate(['motif' => 'nullable|string|max:255']);
+
+        return $svc->solder($commande, $user, $d['motif'] ?? null);
+    }
+
     public function preparer(Request $request, Commande $commande, LivraisonService $svc)
     {
         $d = $request->validate([
@@ -110,7 +121,7 @@ class VenteController extends Controller
     {
         $this->autoriserBl($request->user(), $bl);
 
-        return $bl->load('client', 'livreur:id,name', 'commande:id,numero', 'lignes.lot:id,numero,dlu', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.format')
+        return $bl->load('client', 'livreur:id,name', 'commande:id,numero', 'facture:id,numero,date', 'lignes.lot:id,numero,dlu', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.format')
             ->setAttribute('societe', \App\Services\Societe::get());
     }
 

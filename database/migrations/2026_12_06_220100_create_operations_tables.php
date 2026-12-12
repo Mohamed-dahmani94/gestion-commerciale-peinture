@@ -136,7 +136,7 @@ return new class extends Migration
             $table->foreignId('client_id')->constrained();
             $table->foreignId('commercial_id')->nullable()->constrained('users');
             $table->date('date');
-            // en_attente_validation | validee | preparee | annulee
+            // en_attente_validation | validee | preparee | livree | soldee | annulee
             $table->string('statut')->default('validee');
             $table->string('motif_attente')->nullable();
             $table->string('mode_livraison')->default('livraison'); // livraison | enlevement

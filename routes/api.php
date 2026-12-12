@@ -44,6 +44,10 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
         Route::post('recettes', [\App\Http\Controllers\Api\FabricationController::class, 'enregistrerRecette']);
         Route::put('recettes/{recette}', [\App\Http\Controllers\Api\FabricationController::class, 'enregistrerRecette']);
         Route::get('soldes', [\App\Http\Controllers\Api\SoldeController::class, 'index']);
+        Route::get('factures', [\App\Http\Controllers\Api\FactureController::class, 'index']);
+        Route::get('factures/a-facturer', [\App\Http\Controllers\Api\FactureController::class, 'aFacturer']);
+        Route::get('factures/{facture}', [\App\Http\Controllers\Api\FactureController::class, 'show']);
+        Route::post('factures', [\App\Http\Controllers\Api\FactureController::class, 'store']);
         Route::post('ref/{ressource}', [ReferentielController::class, 'store']);
         Route::put('ref/{ressource}/{id}', [ReferentielController::class, 'update']);
         Route::put('formats/{format}/nomenclature', [ReferentielController::class, 'nomenclature']);
@@ -115,6 +119,7 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
     Route::get('commandes/{commande}', [VenteController::class, 'commande'])->middleware('role:commercial,ouvrier');
     Route::post('commandes', [VenteController::class, 'creerCommande'])->middleware('role:commercial');
     Route::post('commandes/{commande}/annuler', [VenteController::class, 'annulerCommande'])->middleware('role:commercial');
+    Route::post('commandes/{commande}/solder', [VenteController::class, 'solderCommande'])->middleware('role:commercial');
 
     Route::get('bons-livraison', [VenteController::class, 'bonsLivraison']);
     Route::get('bons-livraison/{bl}', [VenteController::class, 'bonLivraison']);
@@ -124,6 +129,7 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
     Route::get('retours', [RetourController::class, 'index']);
     Route::get('retours/{retour}', [RetourController::class, 'show']);
     Route::post('retours', [RetourController::class, 'declarer'])->middleware('role:commercial,livreur');
+    Route::post('retours/{retour}/rembourser', [RetourController::class, 'rembourser'])->middleware('role:commercial,livreur');
     Route::get('reglements', [RetourController::class, 'reglements'])->middleware('role:commercial,livreur');
     Route::post('reglements', [RetourController::class, 'encaisser'])->middleware('role:commercial,livreur');
 

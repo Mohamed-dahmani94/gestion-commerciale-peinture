@@ -5,7 +5,8 @@
                 <h1 class="h1 flex-1">{{ c.numero }} <StatutBadge :statut="c.statut" /></h1>
                 <button v-if="aRole() && c.statut === 'en_attente_validation'" class="btn-success btn-sm" @click="action('valider')"><Icone nom="ok" :size="16" /> {{ t('Valider') }}</button>
                 <router-link v-if="aRole('ouvrier') && c.statut === 'validee'" :to="`/commandes/${c.id}/preparer`" class="btn-primary btn-sm">{{ t('Préparer') }}</router-link>
-                <button v-if="aRole('commercial') && ['validee', 'en_attente_validation'].includes(c.statut)" class="btn-danger btn-sm" @click="action('annuler')">{{ t('Annuler') }}</button>
+                <button v-if="aRole('commercial') && peutSolder" class="btn-secondary btn-sm" :title="t('Le reste de la commande ne sera pas livré.')" @click="action('solder')">{{ t('Solder') }}</button>
+                <button v-if="aRole('commercial') && ['validee', 'en_attente_validation'].includes(c.statut) && !peutSolder" class="btn-danger btn-sm" @click="action('annuler')">{{ t('Annuler') }}</button>
             </div>
             <p class="text-sm"><b>{{ c.client.nom }}</b> · {{ c.client.telephone }} · {{ fmt.date(c.date) }} · {{ c.commercial?.name }}</p>
             <p class="text-sm">{{ c.mode_livraison === 'enlevement' ? t('Enlèvement à l\'usine') : t('Livraison') }} · {{ c.a_facturer ? t('À facturer') : t('Sans facture') }}
@@ -26,6 +27,7 @@
                 </tbody>
             </table>
         </div>
+        <p v-if="peutSolder" class="text-sm text-slate-600"><Icone nom="alerte" :size="16" /> {{ t('Commande servie en partie : soldez-la si le reste ne sera pas livré.') }}</p>
         <div v-if="c.bons_livraison.length" class="card">
             <h2 class="h2 mb-2">{{ t('Bons de livraison') }}</h2>
             <div v-for="b in c.bons_livraison" :key="b.id" class="text-sm">
@@ -36,7 +38,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { aRole, get, post } from '../api';
 import { t } from '../i18n';
 import Message from '../components/Message.vue';
@@ -46,8 +48,10 @@ const props = defineProps({ id: [String, Number] });
 const c = ref(null);
 const erreur = ref('');
 async function charger() { c.value = await get(`commandes/${props.id}`); }
+const peutSolder = computed(() => c.value?.statut === 'validee' && c.value.bons_livraison.some((b) => b.statut !== 'annule'));
+const libAction = { valider: 'Valider', annuler: 'Annuler', solder: 'Solder' };
 async function action(a) {
-    if (!confirm(t(a === 'valider' ? 'Valider' : 'Annuler') + ' ?')) return;
+    if (!confirm(t(libAction[a]) + ' ?')) return;
     try { await post(`commandes/${props.id}/${a}`); charger(); } catch (e) { erreur.value = e.message; }
 }
 onMounted(charger);

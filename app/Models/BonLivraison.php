@@ -23,5 +23,6 @@ class BonLivraison extends Model
     public function lignes() { return $this->hasMany(BlLigne::class); }
     public function client() { return $this->belongsTo(Client::class); }
     public function commande() { return $this->belongsTo(Commande::class); }
+    public function facture() { return $this->belongsTo(Facture::class); }
     public function livreur() { return $this->belongsTo(User::class, 'livreur_id'); }
 }

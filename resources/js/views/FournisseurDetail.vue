@@ -15,7 +15,7 @@
             <div class="no-print flex flex-wrap gap-2">
                 <button class="btn-secondary btn-sm" @click="fenetre = 'modifier'"><Icone nom="parametres" :size="16" />{{ t('Modifier') }}</button>
                 <router-link :to="`/receptions/nouvelle?fournisseur=${f.id}`" class="btn-secondary btn-sm"><Icone nom="reception" :size="16" />{{ t('Nouvelle réception') }}</router-link>
-                <button class="btn-primary btn-sm" @click="ouvrirPaiement"><Icone nom="encaissement" :size="16" />{{ t('Payer') }}</button>
+                <button class="btn-primary btn-sm" @click="ouvrirPaiement()"><Icone nom="encaissement" :size="16" />{{ t('Payer') }}</button>
             </div>
         </div>
 
@@ -64,6 +64,9 @@
                     <span v-if="r.reference_fournisseur" class="badge bg-slate-100 text-slate-600">{{ t('Réf.') }} {{ r.reference_fournisseur }}</span>
                     <span class="flex-1"></span>
                     <span class="tabular font-semibold text-slate-900">{{ fmt.da(r.montant_ttc) }}</span>
+                    <span v-if="r.reste > 0" class="badge bg-amber-100 text-amber-900">{{ t('reste') }} {{ fmt.da0(r.reste) }}</span>
+                    <span v-else class="badge bg-emerald-100 text-emerald-800">{{ t('Payée') }}</span>
+                    <button v-if="r.reste > 0" class="btn-secondary btn-sm no-print" @click="ouvrirPaiement(r)">{{ t('Payer') }}</button>
                     <button class="btn-icon no-print size-8" :title="t('Corriger le montant')" @click="corriger(r)"><Icone nom="parametres" :size="15" /></button>
                 </div>
                 <ul class="mt-2 space-y-1 text-sm text-slate-600">
@@ -88,7 +91,7 @@
                     <span class="flex size-9 flex-none items-center justify-center rounded-full bg-slate-100 text-slate-600"><Icone nom="encaissement" :size="17" /></span>
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-medium text-slate-900" :class="p.annule && 'line-through'">{{ nom({ nom_fr: p.compte?.nom, nom_ar: p.compte?.nom_ar }) }}<template v-if="p.reference"> · <span class="ltr">{{ p.reference }}</span></template></p>
-                        <p class="truncate text-xs text-slate-500">{{ fmt.date(p.date) }} · <span class="font-mono">{{ p.numero }}</span><template v-if="p.libelle"> · {{ p.libelle }}</template></p>
+                        <p class="truncate text-xs text-slate-500">{{ fmt.date(p.date) }} · <span class="font-mono">{{ p.numero }}</span><template v-if="p.reception"> · <span class="font-mono">{{ p.reception.numero }}</span></template><template v-if="p.libelle"> · {{ p.libelle }}</template></p>
                     </div>
                     <span v-if="p.annule" class="badge bg-slate-100 text-slate-600">{{ t('Annulé') }}</span>
                     <span class="tabular text-sm font-semibold text-slate-900">{{ fmt.da(-p.montant) }}</span>
@@ -98,7 +101,9 @@
         </section>
 
         <Fenetre :ouvert="fenetre === 'payer'" :titre="`${t('Payer')} ${f.raison_sociale}`" @fermer="fenetre = null">
-            <OperationTresorerie v-if="fenetre === 'payer' && tresorerie" :comptes="tresorerie.comptes" :fournisseur-fixe="f.id" :montant="d.compte.solde > 0 ? d.compte.solde : null" @fait="fenetre = null; charger()" />
+            <OperationTresorerie v-if="fenetre === 'payer' && tresorerie" :comptes="tresorerie.comptes" :fournisseur-fixe="f.id"
+                :receptions="receptionsAPayer" :reception="receptionChoisie?.id ?? null"
+                :montant="receptionChoisie ? Number(receptionChoisie.reste) : d.compte.solde > 0 ? d.compte.solde : null" @fait="fenetre = null; charger()" />
         </Fenetre>
         <Fenetre :ouvert="fenetre === 'modifier'" :titre="t('Modifier le fournisseur')" @fermer="fenetre = null">
             <FormFournisseur v-if="fenetre === 'modifier'" :fournisseur="f" @fait="fenetre = null; charger()" />
@@ -130,7 +135,10 @@ const f = computed(() => d.value.fournisseur);
 async function charger() {
     try { d.value = await get(`fournisseurs/${props.id}`); } catch (e) { erreur.value = e.message; }
 }
-async function ouvrirPaiement() {
+const receptionChoisie = ref(null);
+const receptionsAPayer = computed(() => d.value.receptions.filter((r) => r.reste > 0));
+async function ouvrirPaiement(r = null) {
+    receptionChoisie.value = r;
     fenetre.value = 'payer';
     if (!tresorerie.value) tresorerie.value = await get('tresorerie');
 }

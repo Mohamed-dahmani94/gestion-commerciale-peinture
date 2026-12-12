@@ -22,6 +22,10 @@ return [
     // des emballages n'est pas encore à jour.
     'stock_emballage_negatif' => env('STOCK_EMBALLAGE_NEGATIF', true),
 
+    // Retours clients : réserver la remise en stock à l'administrateur
+    // (sinon l'ouvrier peut décider remise en stock ou rebut).
+    'retour_remise_stock_admin' => env('RETOUR_REMISE_STOCK_ADMIN', false),
+
     // Alerte DLU : nombre de jours avant expiration
     'alerte_dlu_jours' => 30,
 ];
