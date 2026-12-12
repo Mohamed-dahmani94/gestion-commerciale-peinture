@@ -17,10 +17,10 @@ class SoldeController extends Controller
     public function index()
     {
         $somme = fn ($q, $col) => $q->groupBy('client_id')->selectRaw("client_id, SUM({$col}) as s")->pluck('s', 'client_id');
-        $livre = $somme(BonLivraison::where('statut', '!=', 'annule'), 'total_ttc');
+        $livre = $somme(BonLivraison::where('statut', 'livre'), 'total_ttc');
         $regle = $somme(Reglement::query(), 'montant');
         $avoirs = $somme(Retour::whereIn('statut', ['recu', 'traite']), 'montant_ttc');
-        $dernierBl = BonLivraison::where('statut', '!=', 'annule')->groupBy('client_id')->selectRaw('client_id, MAX(date) as d')->pluck('d', 'client_id');
+        $dernierBl = BonLivraison::where('statut', 'livre')->groupBy('client_id')->selectRaw('client_id, MAX(date) as d')->pluck('d', 'client_id');
         $dernierReg = Reglement::where('montant', '>', 0)->groupBy('client_id')->selectRaw('client_id, MAX(date) as d')->pluck('d', 'client_id');
 
         $clients = Client::with('commercial:id,name')->get(['id', 'code', 'nom', 'telephone', 'wilaya', 'plafond_credit', 'commercial_id', 'actif'])

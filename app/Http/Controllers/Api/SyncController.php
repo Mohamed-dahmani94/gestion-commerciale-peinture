@@ -64,7 +64,7 @@ class SyncController extends Controller
         $data['lots_livres'] = DB::table('bl_lignes')
             ->join('bons_livraison as bl', 'bl.id', '=', 'bl_lignes.bon_livraison_id')
             ->join('lots as l', 'l.id', '=', 'bl_lignes.lot_id')
-            ->whereIn('bl.client_id', $ids)->where('bl.statut', '!=', 'annule')
+            ->whereIn('bl.client_id', $ids)->where('bl.statut', 'livre')
             ->where('bl.date', '>=', now()->subMonths(6)->toDateString())
             ->get(['bl.client_id', 'bl.numero as bl_numero', 'bl.date', 'bl_lignes.id as bl_ligne_id', 'bl_lignes.article_id', 'bl_lignes.format_id', 'bl_lignes.lot_id', 'l.numero as lot', 'bl_lignes.quantite']);
 

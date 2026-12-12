@@ -162,6 +162,7 @@ class LivraisonService
             'photo_path' => $data['photo_path'] ?? null,
         ]);
         Journal::log('bl.livre', $bl, [], $user->id);
+        $this->marquerCommandeLivree($bl);
 
         return $bl;
     }
@@ -178,13 +179,27 @@ class LivraisonService
                 $this->stock->entrerLot($l->lot, $l->emplacement_id, $l->quantite, 'annulation_bl', $bl);
             }
             $bl->update(['statut' => 'annule']);
-            if ($bl->commande) {
+            // Une commande préparée redevient à préparer ; une commande soldée reste soldée.
+            if ($bl->commande && $bl->commande->statut === 'preparee') {
                 $bl->commande->update(['statut' => 'validee']);
             }
             Journal::log('bl.annule', $bl, [], $user->id);
 
             return $bl;
         });
+    }
+
+    /** Commande entièrement préparée dont tous les BL non annulés sont livrés : elle passe « livrée ». */
+    private function marquerCommandeLivree(BonLivraison $bl): void
+    {
+        $commande = $bl->commande_id ? Commande::find($bl->commande_id) : null;
+        if (! $commande || $commande->statut !== 'preparee') {
+            return;
+        }
+        $restants = $commande->bonsLivraison()->whereNotIn('statut', ['livre', 'annule'])->exists();
+        if (! $restants) {
+            $commande->update(['statut' => 'livree']);
+        }
     }
 
     private function verifierLotPourLigne(Lot $lot, $cl, int $i): void

@@ -35,7 +35,7 @@ import Pagination from '../components/Pagination.vue';
 
 const filtres = [
     { k: 'validee', l: 'Validée' }, { k: 'en_attente_validation', l: 'En attente de validation' },
-    { k: 'preparee', l: 'Préparée' }, { k: '', l: 'Tous' },
+    { k: 'preparee', l: 'Préparée' }, { k: 'livree', l: 'Livrée' }, { k: 'soldee', l: 'Soldée' }, { k: '', l: 'Tous' },
 ];
 const statut = ref('validee');
 const page = ref({ data: [] });

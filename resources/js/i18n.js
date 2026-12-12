@@ -107,6 +107,20 @@ Object.assign(ar, {
 });
 
 
+// Corrections de la procédure : commandes soldées, remboursement des retours, paiement par réception, factures
+Object.assign(ar, {
+    'Livrée': 'مسلّمة', 'Soldée': 'مغلقة', 'Solder': 'إغلاق الطلبية', 'Le reste de la commande ne sera pas livré.': 'باقي الطلبية لن يُسلَّم.',
+    'Commande servie en partie : soldez-la si le reste ne sera pas livré.': 'طلبية مُسلّمة جزئيا: أغلقها إذا كان الباقي لن يُسلَّم.',
+    'Avoir': 'رصيد للزبون', 'Remboursé en espèces': 'مُعوَّض نقدا', 'Avoir + espèces': 'رصيد + نقدا', 'Rendu en espèces': 'مُرجَع نقدا',
+    'Le retour passe en avoir sur le compte du client. Un remboursement en espèces se fait ensuite, à part.': 'الإرجاع يُسجَّل رصيدا في حساب الزبون. التعويض نقدا يتم بعد ذلك على حدة.',
+    'Rembourser en espèces': 'تعويض نقدا', 'Rembourser': 'تعويض', "L'argent sort de votre caisse.": 'المال يخرج من صندوقك.', 'Au plus': 'على الأكثر',
+    'Périmé': 'منتهي الصلاحية',
+    'Réception payée': 'الاستلام المدفوع', 'facultatif': 'اختياري', 'Paiement sur le compte, sans réception précise': 'دفعة على الحساب، بدون استلام محدد',
+    'reste': 'الباقي', 'Payée': 'مدفوعة',
+    'Factures': 'الفواتير', 'Facture': 'فاتورة', 'Nouvelle facture': 'فاتورة جديدة', 'Créer la facture': 'إنشاء الفاتورة', 'Aucune facture': 'لا توجد فواتير',
+    'Aucun BL livré à facturer pour ce client.': 'لا يوجد وصل مُسلَّم للفوترة لهذا الزبون.', 'Imprimer la facture': 'طباعة الفاتورة',
+});
+
 // Stock : historique des mouvements
 Object.assign(ar, {
     'Tout le stock': 'كل الستوك', 'Produits finis': 'المنتجات النهائية', 'Lot, n° fournisseur, emballage...': 'لوط، رقم المورد، تغليف...',

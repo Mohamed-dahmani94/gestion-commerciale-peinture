@@ -104,6 +104,27 @@ class CommandeService
         return $commande;
     }
 
+    /**
+     * Solde une commande servie en partie : le reste ne sera pas livré.
+     * Il faut au moins un BL non annulé ; le reste sort de l'encours du client.
+     */
+    public function solder(Commande $commande, User $user, ?string $motif = null): Commande
+    {
+        return DB::transaction(function () use ($commande, $user, $motif) {
+            $commande = Commande::lockForUpdate()->findOrFail($commande->id);
+            if ($commande->statut !== 'validee') {
+                throw new RegleMetier("La commande {$commande->numero} ne peut pas être soldée (statut : {$commande->statut}).");
+            }
+            if (! $commande->bonsLivraison()->where('statut', '!=', 'annule')->exists()) {
+                throw new RegleMetier('Aucun BL sur cette commande : annulez-la plutôt que la solder.');
+            }
+            $commande->update(['statut' => 'soldee']);
+            Journal::log('commande.soldee', $commande, array_filter(['motif' => $motif]), $user->id);
+
+            return $commande;
+        });
+    }
+
     public function verifierAccesClient(User $user, Client $client): void
     {
         if ($user->role === User::COMMERCIAL && ! $user->droitCommercial('voit_tous_clients')

@@ -18,8 +18,10 @@ use Illuminate\Support\Str;
  * Retours clients :
  *  1. declarer()    : saisi par l'admin, le commercial ou le livreur (même hors-ligne)
  *  2. receptionner(): la marchandise arrive à l'usine, entre en QUARANTAINE ;
- *                     remboursement : avoir sur le crédit du client, l'excédent en espèces
- *  3. decider()     : par ligne, remise en stock (même lot) ou rebut
+ *                     le retour vaut avoir sur le compte du client
+ *  3. rembourser()  : étape à part, si le client veut son argent : sortie d'espèces
+ *                     de la caisse de celui qui paie, dans la limite de l'avoir
+ *  4. decider()     : par ligne, remise en stock (même lot, non périmé) ou rebut
  */
 class RetourService
 {
@@ -27,6 +29,7 @@ class RetourService
         private Numerotation $num,
         private StockService $stock,
         private CompteClientService $compte,
+        private TresorerieService $tresorerie,
     ) {}
 
     /** $data = [ uuid?, client_id, bon_livraison_id?, date?, motif?, saisie_hors_ligne?, lignes: [ { lot_id, quantite, bl_ligne_id? } ] ] */
@@ -58,9 +61,9 @@ class RetourService
                     throw new RegleMetier('Ligne '.($i + 1).' : quantité invalide.');
                 }
 
-                // Le lot doit avoir été livré à ce client, et on ne peut pas rendre plus que livré
+                // Le lot doit avoir été livré (BL confirmé) à ce client, et on ne peut pas rendre plus que livré
                 $livres = BlLigne::where('lot_id', $lot->id)
-                    ->whereHas('bonLivraison', fn ($q) => $q->where('client_id', $retour->client_id)->where('statut', '!=', 'annule'));
+                    ->whereHas('bonLivraison', fn ($q) => $q->where('client_id', $retour->client_id)->where('statut', 'livre'));
                 $qLivree = (int) (clone $livres)->sum('quantite');
                 if ($qLivree === 0) {
                     throw new RegleMetier("Le lot {$lot->numero} n'a jamais été livré à ce client.");
@@ -97,13 +100,13 @@ class RetourService
     }
 
     /**
-     * Arrivée de la marchandise à l'usine.
-     * $mode : null = automatique (avoir si le client a du crédit, l'excédent en espèces),
-     *         'avoir' = tout en avoir, 'especes' = tout remboursé en espèces.
+     * Arrivée de la marchandise à l'usine : entrée en quarantaine, et le retour vaut avoir
+     * sur le compte du client. Aucun argent ne sort ici : le remboursement en espèces
+     * se fait ensuite avec rembourser(), par celui qui remet l'argent au client.
      */
-    public function receptionner(Retour $retour, int $emplacementQuarantaineId, User $user, ?string $mode = null): Retour
+    public function receptionner(Retour $retour, int $emplacementQuarantaineId, User $user): Retour
     {
-        return DB::transaction(function () use ($retour, $emplacementQuarantaineId, $user, $mode) {
+        return DB::transaction(function () use ($retour, $emplacementQuarantaineId, $user) {
             $retour = Retour::lockForUpdate()->with('lignes.lot')->findOrFail($retour->id);
             if ($retour->statut !== 'declare') {
                 throw new RegleMetier("Le retour {$retour->numero} a déjà été réceptionné.");
@@ -118,40 +121,86 @@ class RetourService
                 $l->update(['emplacement_id' => $emp->id]);
             }
 
-            // Le retour vaut toujours avoir ; la partie non couverte par le crédit est rendue en espèces.
-            $solde = $this->compte->solde($retour->client_id); // avant prise en compte du retour
-            $montant = (float) $retour->montant_ttc;
-            $especes = match ($mode) {
-                'avoir' => 0.0,
-                'especes' => $montant,
-                default => round(max(0, $montant - max(0, $solde)), 2),
-            };
-            $modeFinal = $especes <= 0 ? 'avoir' : ($especes >= $montant ? 'especes' : 'mixte');
-
             $retour->update([
                 'statut' => 'recu',
                 'recu_par' => $user->id,
                 'recu_le' => now(),
-                'mode_remboursement' => $modeFinal,
+                'mode_remboursement' => 'avoir',
             ]);
 
-            if ($especes > 0) {
-                Reglement::create([
-                    'uuid' => (string) Str::uuid(),
-                    'numero' => $this->num->document('RG'),
-                    'client_id' => $retour->client_id,
-                    'date' => now()->toDateString(),
-                    'mode' => 'especes',
-                    'montant' => -$especes,
-                    'retour_id' => $retour->id,
-                    'user_id' => $user->id,
-                    'notes' => "Remboursement retour {$retour->numero}",
-                ]);
-            }
-
-            Journal::log('retour.recu', $retour, ['mode' => $modeFinal, 'especes' => $especes], $user->id);
+            Journal::log('retour.recu', $retour, ['mode' => 'avoir'], $user->id);
 
             return $retour->fresh('lignes');
+        });
+    }
+
+    /** Montant déjà rendu en espèces pour ce retour. */
+    public function dejaRembourse(Retour $retour): float
+    {
+        return round(-(float) Reglement::where('retour_id', $retour->id)->where('montant', '<', 0)->sum('montant'), 2);
+    }
+
+    /**
+     * Ce qu'on peut encore rendre en espèces : le reste du retour, sans dépasser
+     * le crédit du client (on ne rembourse pas un client qui doit encore de l'argent).
+     */
+    public function remboursable(Retour $retour): float
+    {
+        if (! in_array($retour->statut, ['recu', 'traite'], true)) {
+            return 0.0;
+        }
+        $reste = (float) $retour->montant_ttc - $this->dejaRembourse($retour);
+        $credit = -$this->compte->solde($retour->client_id);
+
+        return round(max(0, min($reste, $credit)), 2);
+    }
+
+    /**
+     * Remboursement en espèces d'un retour réceptionné. L'argent sort de la caisse
+     * de celui qui paie le client (commercial, livreur ou admin).
+     */
+    public function rembourser(Retour $retour, float $montant, User $user, ?string $uuid = null): Reglement
+    {
+        if ($uuid && ($r = Reglement::where('uuid', $uuid)->first())) {
+            return $r;
+        }
+
+        return DB::transaction(function () use ($retour, $montant, $user, $uuid) {
+            $retour = Retour::lockForUpdate()->findOrFail($retour->id);
+            if (! in_array($retour->statut, ['recu', 'traite'], true)) {
+                throw new RegleMetier("Le retour {$retour->numero} doit d'abord être réceptionné à l'usine.");
+            }
+            $montant = round($montant, 2);
+            if ($montant <= 0) {
+                throw new RegleMetier('Le montant doit être positif.');
+            }
+            $max = $this->remboursable($retour);
+            if ($montant > $max + 0.004) {
+                throw new RegleMetier($max <= 0
+                    ? 'Rien à rembourser : le client doit encore de l\'argent ou le retour est déjà remboursé.'
+                    : sprintf('Au plus %s DA à rembourser pour ce retour.', number_format($max, 2, ',', ' ')));
+            }
+
+            $caisse = $this->tresorerie->compteParDefaut('especes', $user);
+            $this->tresorerie->verifierProvision($caisse, -$montant);
+
+            $reglement = Reglement::create([
+                'uuid' => $uuid ?? (string) Str::uuid(),
+                'numero' => $this->num->document('RG'),
+                'client_id' => $retour->client_id,
+                'date' => now()->toDateString(),
+                'mode' => 'especes',
+                'montant' => -$montant,
+                'retour_id' => $retour->id,
+                'user_id' => $user->id,
+                'notes' => "Remboursement retour {$retour->numero}",
+            ]);
+
+            $rendu = $this->dejaRembourse($retour);
+            $retour->update(['mode_remboursement' => $rendu >= (float) $retour->montant_ttc - 0.004 ? 'especes' : 'mixte']);
+            Journal::log('retour.rembourse', $retour, ['montant' => $montant], $user->id);
+
+            return $reglement;
         });
     }
 
@@ -168,6 +217,12 @@ class RetourService
             }
 
             if ($decision === 'remis_en_stock') {
+                if (config('gestion.retour_remise_stock_admin') && $user->role !== User::ADMIN) {
+                    throw new RegleMetier('Seul l\'administrateur peut remettre un retour en stock.');
+                }
+                if ($ligne->lot->dlu && $ligne->lot->dlu->lt(now()->startOfDay())) {
+                    throw new RegleMetier("Le lot {$ligne->lot->numero} est périmé (DLU {$ligne->lot->dlu->format('d/m/Y')}) : mettez-le au rebut.");
+                }
                 $dest = Emplacement::findOrFail($emplacementDestinationId);
                 if ($dest->type !== 'stockage') {
                     throw new RegleMetier('Choisissez un emplacement de stockage.');

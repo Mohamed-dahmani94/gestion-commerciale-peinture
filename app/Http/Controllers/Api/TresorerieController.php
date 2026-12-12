@@ -72,6 +72,7 @@ class TresorerieController extends Controller
             'montant' => 'required|numeric',
             'categorie_id' => 'nullable|exists:categories_tresorerie,id',
             'fournisseur_id' => 'nullable|exists:fournisseurs,id',
+            'reception_id' => 'nullable|exists:receptions,id',
             'mode' => 'nullable|in:especes,cheque,virement',
             'reference' => 'nullable|string|max:60',
             'libelle' => 'nullable|string|max:255',
