@@ -150,6 +150,7 @@ const MENU = [
     { groupe: 'Ventes', to: '/encaissement', icone: 'encaissement', label: 'Encaissement', court: 'Encaisser', roles: ['commercial', 'livreur'] },
     { groupe: 'Finances', to: '/tresorerie', icone: 'argent', label: 'Trésorerie', roles: [] },
     { groupe: 'Finances', to: '/soldes', icone: 'facture', label: 'Soldes', roles: [] },
+    { groupe: 'Finances', to: '/factures', icone: 'bl', label: 'Factures', roles: [] },
     { groupe: 'Finances', to: '/fournisseurs', icone: 'usine', label: 'Fournisseurs', roles: [] },
     { groupe: 'Administration', to: '/entreprise', icone: 'entreprise', label: 'Entreprise', roles: [] },
     { groupe: 'Administration', to: '/parametres', icone: 'parametres', label: 'Paramètres', roles: [] },

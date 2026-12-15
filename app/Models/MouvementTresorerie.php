@@ -21,6 +21,7 @@ class MouvementTresorerie extends Model
     public function categorie() { return $this->belongsTo(CategorieTresorerie::class, 'categorie_id'); }
     public function client() { return $this->belongsTo(Client::class); }
     public function fournisseur() { return $this->belongsTo(Fournisseur::class); }
+    public function reception() { return $this->belongsTo(Reception::class); }
     public function reglement() { return $this->belongsTo(Reglement::class); }
     public function user() { return $this->belongsTo(User::class); }
 }

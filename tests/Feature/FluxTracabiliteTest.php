@@ -116,16 +116,19 @@ class FluxTracabiliteTest extends TestCase
         return Client::create(['uuid' => (string) Str::uuid(), 'code' => strtoupper(substr($nom, 0, 3)), 'nom' => $nom, 'telephone' => '0661']);
     }
 
-    private function vendre(Client $client, Lot $lot, int $n, string $format = '25KG')
+    /** Commande, BL préparé puis (par défaut) livré : seul un BL livré compte dans le solde du client. */
+    private function vendre(Client $client, Lot $lot, int $n, string $format = '25KG', bool $livrer = true, bool $aFacturer = false)
     {
         $cmd = app(CommandeService::class)->creer([
-            'client_id' => $client->id, 'mode_livraison' => 'livraison', 'a_facturer' => false,
+            'client_id' => $client->id, 'mode_livraison' => 'livraison', 'a_facturer' => $aFacturer,
             'lignes' => [['article_id' => $this->blanc->id, 'format_id' => $this->format($format)->id, 'quantite' => $n]],
         ], $this->admin);
 
-        return app(LivraisonService::class)->preparer($cmd, [
+        $bl = app(LivraisonService::class)->preparer($cmd, [
             ['commande_ligne_id' => $cmd->lignes[0]->id, 'lot_id' => $lot->id, 'emplacement_id' => $this->a1->id, 'quantite' => $n],
         ], $this->admin);
+
+        return $livrer ? app(LivraisonService::class)->confirmerLivraison($bl, $this->admin) : $bl;
     }
 
     public function test_reception_cree_lots_fournisseur_et_convertit_litres(): void
@@ -241,8 +244,8 @@ class FluxTracabiliteTest extends TestCase
         $this->assertEquals(40850, $cmd->total_ttc);
         $this->assertSame('validee', $cmd->statut);
 
-        // Le solde ne compte que les BL : 2e commande seule, sous le plafond -> validée.
-        // Après livraison de la 1re, la 2e dépasse le plafond -> attente validation admin.
+        // Une fois la 1re préparée, son BL compte dans l'encours (pas encore dans le solde) :
+        // la 2e dépasse alors le plafond -> attente validation admin.
         app(LivraisonService::class)->preparer($cmd, [
             ['commande_ligne_id' => $cmd->lignes[0]->id, 'lot_id' => Lot::where('numero', 'L-261206-01')->value('id'), 'emplacement_id' => $this->a1->id, 'quantite' => 10],
         ], $this->admin);
@@ -288,12 +291,19 @@ class FluxTracabiliteTest extends TestCase
             'date' => '2026-12-06', 'mode' => 'especes', 'montant' => 13500, 'user_id' => $this->admin->id]);
 
         $svc = app(RetourService::class);
-        // Retourne 2 bidons (9000) : 4500 en avoir, 4500 rendus en espèces
+        // Retourne 2 bidons (9000) : à la réception, tout passe en avoir
         $retour = $svc->declarer(['client_id' => $client->id, 'lignes' => [['lot_id' => $lot25->id, 'quantite' => 2]], 'motif' => 'Couleur non conforme'], $this->admin);
         $this->assertEquals(9000, $retour->montant_ttc);
 
         $retour = $svc->receptionner($retour, $this->quar->id, $this->admin);
-        $this->assertSame('mixte', $retour->mode_remboursement);
+        $this->assertSame('avoir', $retour->mode_remboursement);
+        $this->assertEquals(-4500, $compte->solde($client));
+        $this->assertSame(0, \App\Models\Reglement::where('montant', '<', 0)->count());
+
+        // Remboursement à part : on rend au client ses 4500 de crédit, en espèces
+        $this->assertEquals(4500, $svc->remboursable($retour));
+        $svc->rembourser($retour, 4500, $this->admin);
+        $this->assertSame('mixte', $retour->fresh()->mode_remboursement);
         $this->assertEquals(0, $compte->solde($client));
         $this->assertSame(2.0, app(StockService::class)->quantite($lot25->id, null, $this->quar->id));
 

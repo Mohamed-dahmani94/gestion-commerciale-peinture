@@ -26,4 +26,8 @@ return [
     // Un lot périmé n'est plus proposé ni accepté en préparation de commande.
     'alerte_dlu_jours' => (int) env('ALERTE_DLU_JOURS', 90),
     'alerte_dlu_urgent_jours' => (int) env('ALERTE_DLU_URGENT_JOURS', 30),
+
+    // Retours clients : réserver la remise en stock à l'administrateur
+    // (sinon l'ouvrier peut décider remise en stock ou rebut).
+    'retour_remise_stock_admin' => env('RETOUR_REMISE_STOCK_ADMIN', false),
 ];

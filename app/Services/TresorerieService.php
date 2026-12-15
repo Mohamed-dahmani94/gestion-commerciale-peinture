@@ -7,6 +7,7 @@ use App\Models\CategorieTresorerie;
 use App\Models\CompteTresorerie;
 use App\Models\Fournisseur;
 use App\Models\MouvementTresorerie;
+use App\Models\Reception;
 use App\Models\Reglement;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -92,6 +93,17 @@ class TresorerieService
         if ($type === 'paiement_fournisseur' && empty($data['fournisseur_id'])) {
             throw new RegleMetier('Choisissez le fournisseur payé.');
         }
+        $receptionId = $type === 'paiement_fournisseur' ? ($data['reception_id'] ?? null) : null;
+        if ($receptionId) {
+            $reception = Reception::find($receptionId);
+            if (! $reception || (int) $reception->fournisseur_id !== (int) $data['fournisseur_id']) {
+                throw new RegleMetier('Cette réception n\'est pas de ce fournisseur.');
+            }
+            $reste = $this->resteReception($reception);
+            if ($montant > $reste + 0.004) {
+                throw new RegleMetier(sprintf('Il reste %s DA à payer sur la réception %s.', number_format($reste, 2, ',', ' '), $reception->numero));
+            }
+        }
         if (in_array($type, ['depense', 'recette'], true)) {
             $cat = CategorieTresorerie::find($data['categorie_id'] ?? null);
             if (! $cat) {
@@ -102,7 +114,7 @@ class TresorerieService
             }
         }
 
-        return DB::transaction(function () use ($data, $user, $type, $signe) {
+        return DB::transaction(function () use ($data, $user, $type, $signe, $receptionId) {
             $compte = CompteTresorerie::lockForUpdate()->findOrFail($data['compte_id']);
             $date = Carbon::parse($data['date'] ?? now());
             $this->verifierProvision($compte, $signe);
@@ -116,6 +128,7 @@ class TresorerieService
                 'type' => $type,
                 'categorie_id' => in_array($type, ['depense', 'recette'], true) ? $data['categorie_id'] : null,
                 'fournisseur_id' => $type === 'paiement_fournisseur' ? $data['fournisseur_id'] : null,
+                'reception_id' => $receptionId,
                 'mode' => $data['mode'] ?? $this->modeDuCompte($compte),
                 'reference' => $data['reference'] ?? null,
                 'libelle' => $data['libelle'] ?? null,
@@ -187,7 +200,7 @@ class TresorerieService
     }
 
     /** Une caisse ou le portefeuille de chèques ne peut pas descendre sous zéro (une banque, si). */
-    private function verifierProvision(CompteTresorerie $compte, float $variation): void
+    public function verifierProvision(CompteTresorerie $compte, float $variation): void
     {
         if ($variation >= 0 || $compte->type === 'banque') {
             return;
@@ -201,6 +214,26 @@ class TresorerieService
     private function modeDuCompte(CompteTresorerie $c): string
     {
         return ['caisse' => 'especes', 'cheques' => 'cheque', 'banque' => 'virement'][$c->type] ?? 'especes';
+    }
+
+    /** Paiements non annulés rattachés à chaque réception : [reception_id => montant payé]. */
+    public function payeParReception(array $receptionIds): array
+    {
+        if (! $receptionIds) {
+            return [];
+        }
+
+        return MouvementTresorerie::whereIn('reception_id', $receptionIds)->where('type', 'paiement_fournisseur')->where('annule', false)
+            ->groupBy('reception_id')->selectRaw('reception_id, -SUM(montant) as s')->pluck('s', 'reception_id')
+            ->map(fn ($v) => round((float) $v, 2))->all();
+    }
+
+    /** Ce qui reste à payer sur une réception (montant moins les paiements qui lui sont rattachés). */
+    public function resteReception(Reception $r): float
+    {
+        $paye = $this->payeParReception([$r->id])[$r->id] ?? 0;
+
+        return round(max(0, (float) $r->montant_ttc - $paye), 2);
     }
 
     /** Achats, paiements et solde d'un fournisseur (solde > 0 = on lui doit de l'argent). */
@@ -221,9 +254,10 @@ class TresorerieService
             $lignes[] = ['date' => $r->date->toDateString(), 'tri' => 'a'.$r->id, 'type' => 'reception', 'id' => $r->id, 'numero' => $r->numero,
                 'libelle' => $r->reference_fournisseur ? "Réf. {$r->reference_fournisseur}" : null, 'debit' => (float) $r->montant_ttc, 'credit' => 0.0];
         }
-        foreach ($f->paiements()->with('compte:id,nom')->where('annule', false)->get() as $p) {
+        foreach ($f->paiements()->with('compte:id,nom', 'reception:id,numero')->where('annule', false)->get() as $p) {
             $lignes[] = ['date' => $p->date->toDateString(), 'tri' => 'b'.$p->id, 'type' => 'paiement', 'id' => $p->id, 'numero' => $p->numero,
-                'libelle' => trim(($p->compte->nom ?? '').($p->reference ? " · {$p->reference}" : '')), 'debit' => 0.0, 'credit' => -(float) $p->montant];
+                'libelle' => trim(($p->compte->nom ?? '').($p->reference ? " · {$p->reference}" : '').($p->reception ? " · {$p->reception->numero}" : '')),
+                'debit' => 0.0, 'credit' => -(float) $p->montant];
         }
         usort($lignes, fn ($a, $b) => [$a['date'], $a['tri']] <=> [$b['date'], $b['tri']]);
         $solde = 0;
