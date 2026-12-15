@@ -33,6 +33,8 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
         // Trésorerie, fournisseurs, soldes
         Route::get('tresorerie', [\App\Http\Controllers\Api\TresorerieController::class, 'index']);
         Route::get('tresorerie/mouvements', [\App\Http\Controllers\Api\TresorerieController::class, 'mouvements']);
+        Route::get('tresorerie/rapport', [\App\Http\Controllers\Api\TresorerieController::class, 'rapport']);
+        Route::get('fournisseurs/{fournisseur}/releve', [\App\Http\Controllers\Api\FournisseurController::class, 'releve']);
         Route::post('tresorerie/operations', [\App\Http\Controllers\Api\TresorerieController::class, 'operation']);
         Route::post('tresorerie/virements', [\App\Http\Controllers\Api\TresorerieController::class, 'virement']);
         Route::post('tresorerie/mouvements/{mouvement}/annuler', [\App\Http\Controllers\Api\TresorerieController::class, 'annuler']);
@@ -67,6 +69,7 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
     Route::put('clients/{client}', [ClientController::class, 'update'])->middleware('role:commercial');
     Route::get('clients/{client}', [ClientController::class, 'show']);
     Route::get('clients/{client}/compte', [ClientController::class, 'compte']);
+    Route::get('clients/{client}/releve', [ClientController::class, 'releve']);
 
     // Usine : réception, conditionnement, stock, lots
     Route::middleware('role:ouvrier')->group(function () {
@@ -125,6 +128,7 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
     Route::get('retours/{retour}', [RetourController::class, 'show']);
     Route::post('retours', [RetourController::class, 'declarer'])->middleware('role:commercial,livreur');
     Route::get('reglements', [RetourController::class, 'reglements'])->middleware('role:commercial,livreur');
+    Route::get('reglements/{reglement}', [RetourController::class, 'reglement'])->middleware('role:commercial,livreur');
     Route::post('reglements', [RetourController::class, 'encaisser'])->middleware('role:commercial,livreur');
 
     // Hors-ligne

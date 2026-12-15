@@ -146,6 +146,17 @@ class ClientController extends Controller
         return $this->grilleTarifs($request);
     }
 
+    /** Note 17 : relevé de compte sur une période ; nature = tout | marchandise | argent. */
+    public function releve(Request $request, Client $client, \App\Services\ReleveService $releve)
+    {
+        $this->autoriser($request->user(), $client);
+        abort_unless($request->user()->droitCommercial('voit_credit'), 403);
+        $f = $request->validate(['du' => 'nullable|date', 'au' => 'nullable|date', 'nature' => 'nullable|in:'.implode(',', \App\Services\ReleveService::NATURES)]);
+
+        return ['tiers' => $client->only('id', 'code', 'nom', 'telephone', 'adresse', 'wilaya', 'nif', 'rc'), 'societe' => \App\Services\Societe::get()]
+            + $releve->client($client, $f['du'] ?? null, $f['au'] ?? null, $f['nature'] ?? 'tout');
+    }
+
     public function compte(Request $request, Client $client)
     {
         $this->autoriser($request->user(), $client);
@@ -156,7 +167,8 @@ class ClientController extends Controller
         return [
             'resume' => $this->compte->detail($client),
             'bons_livraison' => $client->hasMany(\App\Models\BonLivraison::class)->getQuery()->where('statut', '!=', 'annule')->latest('date')->limit(100)->get(['id', 'numero', 'date', 'statut', 'a_facturer', 'total_ttc']),
-            'reglements' => \App\Models\Reglement::where('client_id', $client->id)->latest('date')->limit(100)->get(),
+            'reglements' => \App\Models\Reglement::with('user:id,name', 'mouvement:id,reglement_id,compte_id', 'mouvement.compte:id,nom')
+                ->where('client_id', $client->id)->latest('date')->latest('id')->limit(100)->get(),
             'retours' => \App\Models\Retour::where('client_id', $client->id)->latest('date')->limit(50)->get(['id', 'numero', 'date', 'statut', 'montant_ttc', 'mode_remboursement']),
         ];
     }

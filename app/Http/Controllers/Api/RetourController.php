@@ -103,6 +103,21 @@ class RetourController extends Controller
             ->latest('date')->latest('id')->paginate(50);
     }
 
+    /** Note 16 : détail d'un règlement, pour la fiche et le reçu imprimable. */
+    public function reglement(Request $request, Reglement $reglement)
+    {
+        $user = $request->user();
+        ClientController::visibles($user)->findOrFail($reglement->client_id);
+        abort_if($user->role === User::LIVREUR && $reglement->user_id !== $user->id, 403);
+
+        // Le solde restant n'apparaît que pour qui voit le crédit des clients
+        $solde = $user->droitCommercial('voit_credit') ? app(\App\Services\CompteClientService::class)->soldeAu($reglement->client_id, $reglement) : null;
+
+        return $reglement->load('client:id,code,nom,adresse,wilaya,telephone,nif,rc', 'user:id,name', 'mouvement.compte:id,nom,nom_ar')
+            ->setAttribute('solde_apres', $solde)
+            ->setAttribute('societe', \App\Services\Societe::get());
+    }
+
     public function encaisser(Request $request, ReglementService $svc)
     {
         $data = $request->validate(self::reglesReglement());

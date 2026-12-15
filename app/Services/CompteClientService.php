@@ -26,6 +26,19 @@ class CompteClientService
         return round($livre - $regle - $avoirs, 2);
     }
 
+    /** Solde du client juste après un règlement donné (pour le reçu) : mouvements jusqu'à sa date, lui compris. */
+    public function soldeAu(int $clientId, Reglement $reglement): float
+    {
+        $d = $reglement->date->toDateString();
+        $livre = (float) BonLivraison::where('client_id', $clientId)->where('statut', '!=', 'annule')->whereDate('date', '<=', $d)->sum('total_ttc');
+        $avoirs = (float) Retour::where('client_id', $clientId)->whereIn('statut', ['recu', 'traite'])->whereDate('date', '<=', $d)->sum('montant_ttc');
+        $regle = (float) Reglement::where('client_id', $clientId)
+            ->where(fn ($q) => $q->whereDate('date', '<', $d)->orWhere(fn ($w) => $w->whereDate('date', $d)->where('id', '<=', $reglement->id)))
+            ->sum('montant');
+
+        return round($livre - $avoirs - $regle, 2);
+    }
+
     /**
      * Encours = commandes validées pas encore livrées (montant restant après les BL non annulés).
      * Sert au contrôle du plafond : sans lui, plusieurs commandes sous le plafond le dépassent ensemble.

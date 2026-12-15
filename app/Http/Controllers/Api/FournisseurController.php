@@ -84,4 +84,14 @@ class FournisseurController extends Controller
 
         return $data;
     }
+
+    /** Note 17 : relevé fournisseur sur une période ; nature = tout | marchandise | argent. */
+    public function releve(Request $request, Fournisseur $fournisseur, \App\Services\ReleveService $releve)
+    {
+        $f = $request->validate(['du' => 'nullable|date', 'au' => 'nullable|date', 'nature' => 'nullable|in:'.implode(',', \App\Services\ReleveService::NATURES)]);
+
+        return ['tiers' => ['id' => $fournisseur->id, 'code' => $fournisseur->code, 'nom' => $fournisseur->raison_sociale, 'telephone' => $fournisseur->telephone],
+            'societe' => \App\Services\Societe::get()]
+            + $releve->fournisseur($fournisseur, $f['du'] ?? null, $f['au'] ?? null, $f['nature'] ?? 'tout');
+    }
 }

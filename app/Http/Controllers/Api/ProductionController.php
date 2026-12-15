@@ -21,7 +21,8 @@ class ProductionController extends Controller
 
     public function reception(Reception $reception)
     {
-        return $reception->load('fournisseur', 'depot', 'user:id,name', 'lignes.lot', 'lignes.format', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.composant');
+        return $reception->load('fournisseur', 'depot', 'user:id,name', 'lignes.lot', 'lignes.format', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.composant', 'lignes.emplacement')
+            ->setAttribute('societe', \App\Services\Societe::get());
     }
 
     public function creerReception(Request $request, ReceptionService $svc)

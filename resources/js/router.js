@@ -16,6 +16,7 @@ export const routes = [
 
     { path: '/receptions', name: 'receptions', component: v('Receptions'), meta: { roles: ['ouvrier'] } },
     { path: '/receptions/nouvelle', name: 'reception-nouvelle', component: v('ReceptionNouvelle'), meta: { roles: ['ouvrier'] } },
+    { path: '/receptions/:id', name: 'reception', component: v('ReceptionDetail'), props: true, meta: { roles: ['ouvrier'] } },
     { path: '/fabrications', name: 'fabrications', component: v('Fabrications'), meta: { roles: ['ouvrier'] } },
     { path: '/fabrications/nouvelle', name: 'fabrication-nouvelle', component: v('FabricationNouvelle'), meta: { roles: ['ouvrier'] } },
     { path: '/conditionnements', name: 'conditionnements', component: v('Conditionnements'), meta: { roles: ['ouvrier'] } },
@@ -36,12 +37,16 @@ export const routes = [
 
     { path: '/clients', name: 'clients', component: v('Clients'), meta: { roles: ['commercial', 'livreur'] } },
     { path: '/clients/:id', name: 'client', component: v('ClientDetail'), props: true, meta: { roles: ['commercial', 'livreur'] } },
+    { path: '/clients/:id/releve', name: 'releve-client', component: v('Releve'), props: (r) => ({ id: r.params.id, type: 'client' }), meta: { roles: ['commercial'] } },
+    { path: '/reglements/:id', name: 'recu', component: v('RecuReglement'), props: true, meta: { roles: ['commercial', 'livreur'] } },
     { path: '/encaissement', name: 'encaissement', component: v('Encaissement'), meta: { roles: ['commercial', 'livreur'] } },
 
     { path: '/tresorerie', name: 'tresorerie', component: v('Tresorerie'), meta: { roles: [] } },
+    { path: '/tresorerie/rapport', name: 'rapport-tresorerie', component: v('RapportTresorerie'), meta: { roles: [] } },
     { path: '/soldes', name: 'soldes', component: v('Soldes'), meta: { roles: [] } },
     { path: '/fournisseurs', name: 'fournisseurs', component: v('Fournisseurs'), meta: { roles: [] } },
     { path: '/fournisseurs/:id', name: 'fournisseur', component: v('FournisseurDetail'), props: true, meta: { roles: [] } },
+    { path: '/fournisseurs/:id/releve', name: 'releve-fournisseur', component: v('Releve'), props: (r) => ({ id: r.params.id, type: 'fournisseur' }), meta: { roles: [] } },
     { path: '/entreprise', name: 'entreprise', component: v('Societe'), meta: { roles: [] } },
     { path: '/parametres', name: 'parametres', component: v('Parametres'), meta: { roles: [] } },
     { path: '/utilisateurs', name: 'utilisateurs', component: v('Utilisateurs'), meta: { roles: [] } },

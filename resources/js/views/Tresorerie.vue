@@ -5,6 +5,7 @@
                 <h1 class="h1">{{ t('Trésorerie') }}</h1>
                 <p class="muted mt-1">{{ t('Caisses, chèques et banque') }}</p>
             </div>
+            <router-link :to="{ path: '/tresorerie/rapport', query: { du, au } }" class="btn-secondary no-print"><Icone nom="stats" :size="18" />{{ t('Rapport') }}</router-link>
             <button class="btn-secondary no-print" @click="ouvrir('virement')"><Icone nom="sync" :size="18" />{{ t('Virement') }}</button>
             <button class="btn-primary no-print" @click="ouvrir('depense')"><Icone nom="plus" :size="18" />{{ t('Nouvelle opération') }}</button>
         </div>
@@ -38,8 +39,13 @@
         <div class="no-print flex flex-wrap items-center gap-2">
             <div class="scroll-fin -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:px-0">
                 <button v-for="p in PERIODES" :key="p.k" class="chip flex-none" :class="periode === p.k && 'chip-actif'" @click="choisirPeriode(p.k)">{{ t(p.l) }}</button>
+                <button class="chip flex-none" :class="periode === 'libre' && 'chip-actif'" @click="periode = 'libre'">{{ t('Personnalisée') }}</button>
             </div>
-            <span class="text-xs text-slate-400">{{ fmt.date(du) }} → {{ fmt.date(au) }}</span>
+            <template v-if="periode === 'libre'">
+                <input v-model="du" type="date" class="input h-9 w-auto text-[13px]" :aria-label="t('Du')" @change="actualiser" />
+                <input v-model="au" type="date" class="input h-9 w-auto text-[13px]" :aria-label="t('Au')" @change="actualiser" />
+            </template>
+            <span v-else class="text-xs text-slate-400">{{ fmt.date(du) }} → {{ fmt.date(au) }}</span>
         </div>
 
         <div v-if="d" class="grid gap-4 lg:grid-cols-3">
@@ -79,13 +85,32 @@
                     <span v-if="filtre.compte_id" class="badge ms-1 bg-brand-50 text-brand-700">{{ d?.comptes.find((c) => c.id === filtre.compte_id)?.nom }}
                         <button class="ms-1" @click="filtre.compte_id = null; charger()"><Icone nom="fermer" :size="12" /></button></span>
                 </h2>
-                <select v-model="filtre.type" class="input h-9 w-auto text-[13px]" @change="charger()">
+                <select v-model="filtre.type" class="input no-print h-9 w-auto text-[13px]" @change="charger()">
                     <option v-for="o in FILTRES" :key="o.k" :value="o.k">{{ t(o.l) }}</option>
                 </select>
-                <div class="relative w-full sm:w-56">
+                <select v-model="filtre.mode" class="input no-print h-9 w-auto text-[13px]" @change="charger()">
+                    <option value="">{{ t('Tous les modes') }}</option>
+                    <option v-for="(l, k) in MODES" :key="k" :value="k">{{ t(l) }}</option>
+                </select>
+                <select v-model="filtre.user_id" class="input no-print h-9 w-auto text-[13px]" @change="charger()">
+                    <option :value="null">{{ t('Tous les utilisateurs') }}</option>
+                    <option v-for="u in utilisateurs" :key="u.id" :value="u.id">{{ u.name }}</option>
+                </select>
+                <div class="no-print relative w-full sm:w-56">
                     <Icone nom="recherche" :size="16" class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input v-model="filtre.q" class="input h-9 ps-9 text-[13px]" :placeholder="t('Rechercher...')" @input="chargerPlusTard" />
                 </div>
+            </div>
+            <!-- Totaux du journal filtré (hors virements internes et mouvements annulés) -->
+            <div v-if="totaux" class="grid grid-cols-2 gap-px border-b border-slate-100 bg-slate-100 text-sm sm:grid-cols-4">
+                <div class="bg-white px-4 py-2"><span class="block text-xs text-slate-500">{{ t('Entrées') }}</span><span class="tabular font-semibold text-emerald-700">{{ fmt.da(totaux.entrees) }}</span></div>
+                <div class="bg-white px-4 py-2"><span class="block text-xs text-slate-500">{{ t('Sorties') }}</span><span class="tabular font-semibold text-red-700">{{ fmt.da(totaux.sorties) }}</span></div>
+                <div class="bg-white px-4 py-2"><span class="block text-xs text-slate-500">{{ t('Solde net') }}</span><span class="tabular font-semibold">{{ fmt.da(totaux.net) }}</span></div>
+                <div class="bg-white px-4 py-2"><span class="block text-xs text-slate-500">{{ t('Mouvements') }}</span><span class="tabular font-semibold">{{ totaux.nombre }}</span></div>
+            </div>
+            <div class="no-print flex flex-wrap gap-2 border-b border-slate-100 px-4 py-2 md:px-5">
+                <button class="btn-ghost btn-sm" @click="exporter"><Icone nom="telecharger" :size="16" />{{ t('Exporter CSV') }}</button>
+                <button class="btn-ghost btn-sm" @click="imprimerJournal"><Icone nom="imprimer" :size="16" />{{ t('Imprimer le journal') }}</button>
             </div>
             <p v-if="liste && !liste.length" class="p-8 text-center text-sm text-slate-400">{{ t('Aucun mouvement') }}</p>
             <ul class="divide-y divide-slate-100">
@@ -97,7 +122,9 @@
                         <p class="truncate text-sm font-medium text-slate-900" :class="m.annule && 'line-through'">{{ titre(m) }}</p>
                         <p class="truncate text-xs text-slate-500">
                             {{ fmt.date(m.date) }} · {{ nom({ nom_fr: m.compte?.nom, nom_ar: m.compte?.nom_ar }) }}
+                            <template v-if="m.mode"> · {{ t(MODES[m.mode]) }}</template>
                             <template v-if="m.reference"> · <span class="ltr">{{ m.reference }}</span></template>
+                            <template v-if="m.user"> · {{ m.user.name }}</template>
                             · <span class="font-mono text-[11px]">{{ m.numero }}</span>
                         </p>
                     </div>
@@ -121,9 +148,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { get, post } from '../api';
 import { fmt, nom, t } from '../i18n';
+import { telechargerCsv } from '../csv';
 import Message from '../components/Message.vue';
 import BarresH from '../components/BarresH.vue';
 import Fenetre from '../components/Fenetre.vue';
@@ -143,6 +171,7 @@ const FILTRES = [
     { k: '', l: 'Tous les mouvements' }, { k: 'entrees', l: 'Entrées' }, { k: 'sorties', l: 'Sorties' }, { k: 'encaissement', l: 'Encaissements clients' },
     { k: 'depense', l: 'Dépenses' }, { k: 'paiement_fournisseur', l: 'Paiements fournisseurs' }, { k: 'virement', l: 'Virements' },
 ];
+const MODES = { especes: 'Espèces', cheque: 'Chèque', virement: 'Virement' };
 const PERIODES = [{ k: 'mois', l: 'Ce mois' }, { k: 'mois-1', l: 'Mois dernier' }, { k: '30j', l: '30 jours' }, { k: 'annee', l: 'Cette année' }];
 
 const d = ref(null);
@@ -154,7 +183,9 @@ const fenetre = ref(null);
 const periode = ref('mois');
 const du = ref('');
 const au = ref('');
-const filtre = reactive({ compte_id: null, type: '', q: '' });
+const filtre = reactive({ compte_id: null, type: '', q: '', mode: '', user_id: null });
+const totaux = ref(null);
+const utilisateurs = ref([]);
 
 const iso = (x) => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 function choisirPeriode(k) {
@@ -165,17 +196,38 @@ function choisirPeriode(k) {
     if (k === '30j') { a = new Date(); a.setDate(n.getDate() - 29); }
     if (k === 'annee') a = new Date(n.getFullYear(), 0, 1);
     du.value = iso(a); au.value = iso(b);
-    resume(); charger();
+    actualiser();
 }
+function actualiser() { if (du.value && au.value) { resume(); charger(); } }
 
 async function resume() {
     try { d.value = await get('tresorerie', { du: du.value, au: au.value }); } catch (e) { erreur.value = e.message; }
 }
+const params = () => ({ du: du.value, au: au.value, compte_id: filtre.compte_id || undefined, type: filtre.type || undefined, q: filtre.q || undefined, mode: filtre.mode || undefined, user_id: filtre.user_id || undefined });
 async function charger(n = 1) {
     try {
-        const r = await get('tresorerie/mouvements', { page: n, du: du.value, au: au.value, compte_id: filtre.compte_id || undefined, type: filtre.type || undefined, q: filtre.q || undefined });
+        const r = await get('tresorerie/mouvements', { page: n, ...params() });
         liste.value = n === 1 ? r.data : [...liste.value, ...r.data];
         page.value = r;
+        totaux.value = r.totaux;
+    } catch (e) { erreur.value = e.message; }
+}
+// Tout le journal filtré (5000 lignes au plus), pour l'export et l'impression
+const toutCharger = () => get('tresorerie/mouvements', { ...params(), tout: 1 });
+async function exporter() {
+    try {
+        const r = await toutCharger();
+        telechargerCsv('journal-tresorerie', [t('Date'), 'N°', t('Type'), t('Libellé'), t('Compte'), t('Mode'), t('Référence'), t('Utilisateur'), t('Entrée'), t('Sortie'), t('Annulé')],
+            r.data.map((m) => [fmt.date(m.date), m.numero, t(LIB_MVT[m.type] || m.type), titre(m), m.compte?.nom, m.mode ? t(MODES[m.mode]) : '', m.reference, m.user?.name,
+                m.montant > 0 ? Number(m.montant) : '', m.montant < 0 ? -Number(m.montant) : '', m.annule ? t('Oui') : '']));
+    } catch (e) { erreur.value = e.message; }
+}
+async function imprimerJournal() {
+    try {
+        const r = await toutCharger();
+        liste.value = r.data; page.value = null; totaux.value = r.totaux;
+        await nextTick();
+        window.print();
     } catch (e) { erreur.value = e.message; }
 }
 let minuteur;
@@ -203,5 +255,8 @@ async function annuler(m) {
     try { await post(`tresorerie/mouvements/${m.id}/annuler`); resume(); charger(); } catch (e) { alert(e.message); }
 }
 
-onMounted(() => choisirPeriode('mois'));
+onMounted(() => {
+    choisirPeriode('mois');
+    get('utilisateurs').then((u) => { utilisateurs.value = u.data ?? u; }).catch(() => {});
+});
 </script>

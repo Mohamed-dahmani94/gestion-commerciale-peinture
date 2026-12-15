@@ -29,6 +29,7 @@
             <div><label class="label">{{ t('Notes') }}</label><input v-model="f.notes" class="input" /></div>
         </div>
         <Message :texte="msg.texte" :type="msg.type" />
+        <router-link v-if="recu" :to="`/reglements/${recu}`" class="btn-secondary w-full md:w-auto"><Icone nom="imprimer" :size="16" /> {{ t('Imprimer le reçu') }}</router-link>
         <button class="btn-primary w-full" :disabled="envoi">{{ t('Encaisser') }}</button>
     </form>
 </template>
@@ -47,6 +48,7 @@ const vide = () => ({ client_id: route.query.client ? Number(route.query.client)
 const f = reactive(vide());
 const envoi = ref(false);
 const msg = reactive({ texte: '', type: 'ok' });
+const recu = ref(null);
 const cl = computed(() => donnees.value.clients.find((c) => c.id === f.client_id));
 const caisse = ref(null);
 onMounted(async () => {
@@ -57,11 +59,13 @@ onMounted(async () => {
 async function enregistrer() {
     envoi.value = true;
     msg.texte = '';
+    recu.value = null;
     try {
         const r = await operation('reglement', { ...f, date: new Date().toISOString().slice(0, 10) });
         Object.assign(msg, r.horsLigne
             ? { texte: t('Enregistré hors ligne : sera envoyé au retour du réseau.'), type: 'info' }
             : { texte: `${r.resultat.numero} — ${fmt.da(f.montant)} — ${t('Enregistré')}`, type: 'ok' });
+        if (!r.horsLigne) recu.value = r.resultat.id;
         Object.assign(f, vide());
         if (!r.horsLigne && caisse.value?.compte) caisse.value = await get('ma-caisse').catch(() => caisse.value);
     } catch (e) { Object.assign(msg, { texte: e.message, type: 'erreur' }); } finally { envoi.value = false; }

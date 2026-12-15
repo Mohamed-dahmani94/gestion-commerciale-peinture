@@ -7,6 +7,7 @@
                 <router-link v-if="aRole('commercial')" :to="`/commandes/nouvelle?client=${c.id}`" class="btn-primary btn-sm"><Icone nom="commandes" :size="16" /> {{ t('Nouvelle commande') }}</router-link>
                 <router-link :to="`/encaissement?client=${c.id}`" class="btn-secondary btn-sm"><Icone nom="encaissement" :size="16" /> {{ t('Encaisser') }}</router-link>
                 <router-link :to="`/retours/nouveau?client=${c.id}`" class="btn-secondary btn-sm">↩️ {{ t('Retour') }}</router-link>
+                <router-link v-if="aRole('commercial') && compte" :to="`/clients/${c.id}/releve`" class="btn-secondary btn-sm"><Icone nom="facture" :size="16" /> {{ t('Relevé de compte') }}</router-link>
                 <button v-if="aRole('commercial') && etat.enLigne" class="btn-secondary btn-sm" @click="ouvrirEdition"><Icone nom="modifier" :size="16" /> {{ t('Modifier') }}</button>
             </div>
         </div>
@@ -64,12 +65,21 @@
                     <span>{{ b.a_facturer ? 'F' : '' }}</span><span>{{ fmt.da(b.total_ttc) }}</span>
                 </div>
             </div>
+            <!-- Note 16 : règlements détaillés, chacun avec son reçu imprimable -->
             <div class="card">
                 <h2 class="h2 mb-2">{{ t('Règlements') }}</h2>
-                <div v-for="r in compte.reglements" :key="r.id" class="flex justify-between border-b py-1 text-sm">
-                    <span>{{ r.numero }}</span><span>{{ fmt.date(r.date) }}</span><span>{{ r.mode }}</span>
-                    <span :class="r.montant < 0 ? 'text-red-700' : ''">{{ fmt.da(r.montant) }}</span>
-                </div>
+                <p v-if="!compte.reglements.length" class="text-sm text-slate-400">{{ t('Aucun règlement') }}</p>
+                <router-link v-for="r in compte.reglements" :key="r.id" :to="`/reglements/${r.id}`" class="flex items-start gap-3 border-b py-2 text-sm hover:bg-slate-50">
+                    <span class="min-w-0 flex-1">
+                        <span class="block"><span class="font-mono text-xs">{{ r.numero }}</span> · {{ fmt.date(r.date) }} · {{ t(MODES[r.mode] ?? r.mode) }}</span>
+                        <span class="block truncate text-xs text-slate-500">
+                            <template v-if="r.mode === 'cheque'">{{ t('Chèque n°') }} <bdi>{{ r.cheque_numero }}</bdi><template v-if="r.cheque_banque"> — {{ r.cheque_banque }}</template><template v-if="r.cheque_echeance"> · {{ t('échéance') }} {{ fmt.date(r.cheque_echeance) }}</template> · </template>
+                            {{ t('par') }} {{ r.user?.name }}<template v-if="r.mouvement?.compte"> · {{ r.mouvement.compte.nom }}</template>
+                        </span>
+                    </span>
+                    <span class="tabular whitespace-nowrap font-medium" :class="r.montant < 0 ? 'text-red-700' : ''">{{ fmt.da(r.montant) }}</span>
+                    <Icone nom="imprimer" :size="16" class="mt-0.5 text-slate-400" />
+                </router-link>
             </div>
         </div>
         <p v-else-if="!etat.enLigne" class="text-sm text-slate-500">{{ t('Hors ligne') }} — {{ t('Solde') }} : {{ c.solde !== undefined ? fmt.da(c.solde) : '—' }}</p>
@@ -88,6 +98,7 @@ import Message from '../components/Message.vue';
 const props = defineProps({ id: [String, Number] });
 const c = computed(() => client(props.id));
 const compte = ref(null);
+const MODES = { especes: 'Espèces', cheque: 'Chèque', virement: 'Virement' };
 const estAdmin = computed(() => auth.user.role === 'admin');
 const edition = ref(null);
 const erreurEdition = ref('');

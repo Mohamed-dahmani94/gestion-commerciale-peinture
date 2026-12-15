@@ -92,6 +92,22 @@
 
         <button type="button" class="btn-secondary w-full border-2 border-dashed border-slate-200 bg-transparent shadow-none ring-0 md:w-auto" @click="ajouter"><Icone nom="plus" :size="18" />{{ t('Ajouter une ligne') }}</button>
 
+        <!-- Note 3 : aperçu du bon avant enregistrement -->
+        <div v-if="apercu.length" class="card overflow-x-auto">
+            <h2 class="h2 mb-2">{{ t('Aperçu du bon') }}</h2>
+            <table class="table">
+                <thead><tr><th>{{ t('Article') }}</th><th class="text-center">{{ t('Quantité') }}</th><th class="text-end">{{ t('Prix') }}</th><th class="text-end">{{ t('Montant') }}</th></tr></thead>
+                <tbody>
+                    <tr v-for="(a, i) in apercu" :key="i">
+                        <td class="whitespace-normal">{{ a.libelle }}<span v-if="a.lot" class="font-mono text-xs text-slate-500"> · {{ a.lot }}</span></td>
+                        <td class="text-center whitespace-nowrap">{{ a.quantite }}</td>
+                        <td class="text-end whitespace-nowrap">{{ a.prix != null ? fmt.da(a.prix) : '—' }}</td>
+                        <td class="text-end whitespace-nowrap tabular">{{ a.prix != null ? fmt.da(a.montant) : '—' }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
         <!-- Valeur de l'achat : dette envers le fournisseur -->
         <div class="card flex flex-wrap items-end gap-4">
             <div class="flex-1">
@@ -112,7 +128,7 @@
 import { computed, onMounted, reactive, ref as vref } from 'vue';
 import { useRouter } from 'vue-router';
 import { post } from '../api';
-import { fmtBrut, t } from '../i18n';
+import { articleLibelle, fmt, fmtBrut, t } from '../i18n';
 import { chargerRef, emplacementLibelle, ref } from '../ref';
 import Message from '../components/Message.vue';
 
@@ -122,6 +138,19 @@ const envoi = vref(false);
 const aujourdhui = new Date().toISOString().slice(0, 10);
 const f = reactive({ fournisseur_id: null, depot_id: null, date: aujourdhui, reference_fournisseur: '', montant_ttc: null, lignes: [] });
 const calcule = computed(() => f.lignes.reduce((s, l) => s + (Number(l.quantite) || 0) * (Number(l.prix_unitaire) || 0), 0));
+const apercu = computed(() => f.lignes.filter((l) => l.quantite && (l.article_id || l.composant_id)).map((l) => {
+    const article = ref.articles.find((a) => a.id === l.article_id);
+    const format = ref.formats.find((x) => x.id === l.format_id);
+    const libelle = l.type === 'composant'
+        ? ref.composants?.find((c) => c.id === l.composant_id)?.nom ?? ''
+        : articleLibelle(article) + (l.type === 'negoce' && format ? ` · ${format.libelle}` : '');
+    const prix = l.prix_unitaire === '' || l.prix_unitaire == null ? null : Number(l.prix_unitaire);
+    return {
+        libelle, lot: l.numero_lot_fournisseur,
+        quantite: l.type === 'vrac' ? `${fmt.n(l.quantite)} ${l.unite}` : fmt.n(l.quantite, 0),
+        prix, montant: (Number(l.quantite) || 0) * (prix ?? 0),
+    };
+}));
 const articlesDe = (nature) => ref.articles.filter((a) => (a.nature || 'fini') === nature);
 const emplacements = computed(() => ref.emplacements.filter((e) => e.depot_id === f.depot_id && e.type === 'stockage'));
 
@@ -143,7 +172,7 @@ async function enregistrer() {
     try {
         const r = await post('receptions', { ...f, montant_ttc: f.montant_ttc === '' ? null : f.montant_ttc });
         alert(`${r.numero} — ${t('Enregistré')}\n` + r.lignes.filter((l) => l.lot).map((l) => l.lot.numero).join(', '));
-        router.push('/receptions');
+        router.push(`/receptions/${r.id}`);
     } catch (e) { erreur.value = e.message; } finally { envoi.value = false; }
 }
 </script>

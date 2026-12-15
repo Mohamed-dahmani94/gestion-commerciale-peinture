@@ -9,6 +9,19 @@
             <button class="btn-secondary btn-sm no-print" @click="imprimer"><Icone nom="imprimer" :size="16" />{{ t('Imprimer') }}</button>
         </div>
 
+        <!-- Note 18 : période du … au … -->
+        <div class="no-print flex flex-wrap items-end gap-2">
+            <div><label class="label">{{ t('Du') }}</label><input v-model="du" type="date" class="input h-10 w-auto" /></div>
+            <div><label class="label">{{ t('Au') }}</label><input v-model="au" type="date" class="input h-10 w-auto" /></div>
+            <button class="btn-primary h-10" @click="charger"><Icone nom="filtre" :size="16" />{{ t('Appliquer') }}</button>
+            <button v-if="enPeriode" class="btn-ghost h-10" @click="du = ''; au = ''; charger()">{{ t('Tout l\'historique') }}</button>
+        </div>
+        <p v-if="enPeriode" class="text-sm text-slate-600">
+            {{ t('Période') }} : {{ du ? fmt.date(du) : '…' }} → {{ au ? fmt.date(au) : '…' }} ·
+            {{ t('Ventes') }} {{ fmt.da0(d.totaux.ventes_periode) }} · {{ t('Encaissé') }} {{ fmt.da0(d.totaux.encaisse_periode) }} ·
+            {{ t('Achats') }} {{ fmt.da0(d.totaux.achats_periode) }} · {{ t('Payé') }} {{ fmt.da0(d.totaux.paye_periode) }}
+        </p>
+
         <div v-if="d" class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
             <StatTuile :label="t('À recevoir des clients')" :valeur="fmt.da0(d.totaux.a_recevoir)" icone="clients" teinte="bg-amber-50 text-amber-600"
                 :sous="`${nbClientsDebiteurs} ${t('clients')}` + (d.totaux.avances_clients ? ` · ${t('avances')} ${fmtBrut.da0(d.totaux.avances_clients)}` : '')" />
@@ -39,16 +52,17 @@
             <div v-if="!d" class="space-y-2 p-4"><div v-for="i in 5" :key="i" class="h-12 animate-pulse rounded-xl bg-slate-100"></div></div>
             <p v-else-if="!lignes.length" class="p-10 text-center text-sm text-slate-400">{{ t('Aucun solde à afficher') }}</p>
             <template v-else>
-                <div class="hidden grid-cols-[minmax(0,1fr)_8rem_8rem_9rem] gap-3 border-b border-slate-100 bg-slate-50/80 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 md:grid md:rounded-t-2xl">
+                <div class="hidden gap-3 border-b border-slate-100 bg-slate-50/80 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 md:grid md:rounded-t-2xl" :class="grille">
                     <span>{{ onglet === 'clients' ? t('Client') : t('Fournisseur') }}</span>
+                    <span v-if="enPeriode" class="text-end">{{ t('Ouverture') }}</span>
                     <span class="text-end">{{ onglet === 'clients' ? t('Ventes') : t('Achats') }}</span>
-                    <span class="text-end">{{ onglet === 'clients' ? t('Payé') : t('Payé') }}</span>
-                    <span class="text-end">{{ t('Solde') }}</span>
+                    <span class="text-end">{{ t('Payé') }}</span>
+                    <span class="text-end">{{ enPeriode ? t('Clôture') : t('Solde') }}</span>
                 </div>
                 <ul class="divide-y divide-slate-100">
                     <li v-for="l in lignes" :key="l.id">
                         <router-link :to="onglet === 'clients' ? `/clients/${l.id}` : `/fournisseurs/${l.id}`"
-                            class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 hover:bg-slate-50 md:grid-cols-[minmax(0,1fr)_8rem_8rem_9rem] md:px-5">
+                            class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 hover:bg-slate-50 md:px-5" :class="grille">
                             <span class="flex min-w-0 items-center gap-3">
                                 <Avatar :nom="l.nom" />
                                 <span class="min-w-0">
@@ -64,8 +78,9 @@
                                     </span>
                                 </span>
                             </span>
-                            <span class="tabular hidden text-end text-sm text-slate-600 md:block">{{ fmt.da0(onglet === 'clients' ? l.ventes : l.achats) }}</span>
-                            <span class="tabular hidden text-end text-sm text-slate-600 md:block">{{ fmt.da0(l.paye) }}</span>
+                            <span v-if="enPeriode" class="tabular hidden text-end text-sm text-slate-600 md:block">{{ fmt.da0(l.periode.ouverture) }}</span>
+                            <span class="tabular hidden text-end text-sm text-slate-600 md:block">{{ fmt.da0(plus(l)) }}</span>
+                            <span class="tabular hidden text-end text-sm text-slate-600 md:block">{{ fmt.da0(moins(l)) }}</span>
                             <span class="text-end">
                                 <span class="tabular block text-sm font-semibold" :class="l.solde > 0 ? 'text-slate-900' : l.solde < 0 ? 'text-emerald-700' : 'text-slate-400'">{{ fmt.da0(Math.abs(l.solde)) }}</span>
                                 <span v-if="l.solde < 0" class="block text-[11px] text-emerald-700">{{ t('avance') }}</span>
@@ -86,7 +101,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { get } from '../api';
-import { fmtBrut, t } from '../i18n';
+import { fmt, fmtBrut, t } from '../i18n';
+import { telechargerCsv } from '../csv';
 import StatTuile from '../components/StatTuile.vue';
 import Avatar from '../components/Avatar.vue';
 
@@ -95,6 +111,13 @@ const onglet = ref('clients');
 const q = ref('');
 const tri = ref('solde');
 const nonNuls = ref(true);
+const du = ref('');
+const au = ref('');
+const enPeriode = computed(() => !!(d.value?.periode?.du || d.value?.periode?.au));
+const grille = computed(() => enPeriode.value ? 'md:grid-cols-[minmax(0,1fr)_8rem_8rem_8rem_9rem]' : 'md:grid-cols-[minmax(0,1fr)_8rem_8rem_9rem]');
+// En période : mouvements de la période ; sinon : cumul depuis le début
+const plus = (l) => enPeriode.value ? l.periode.plus : (onglet.value === 'clients' ? l.ventes : l.achats);
+const moins = (l) => enPeriode.value ? l.periode.moins : l.paye;
 
 const net = computed(() => (d.value ? d.value.totaux.a_recevoir - d.value.totaux.a_payer : 0));
 const nbClientsDebiteurs = computed(() => d.value?.clients.filter((c) => c.solde > 0).length ?? 0);
@@ -112,14 +135,12 @@ const lignes = computed(() => {
 
 function exporter() {
     const cli = onglet.value === 'clients';
-    const entetes = ['Code', 'Nom', cli ? 'Ventes TTC' : 'Achats TTC', 'Payé', 'Solde', cli ? 'Plafond' : '', 'Dernier paiement'];
-    const rows = lignes.value.map((l) => [l.code, l.nom, cli ? l.ventes : l.achats, l.paye, l.solde, cli ? l.plafond : '', dernierPaiement(l) || '']);
-    const csv = [entetes, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `soldes-${onglet.value}-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
+    const p = enPeriode.value;
+    const entetes = ['Code', 'Nom', ...(p ? ['Ouverture'] : []), cli ? 'Ventes TTC' : 'Achats TTC', 'Payé', p ? 'Clôture' : 'Solde', ...(cli ? ['Plafond'] : []), 'Dernier paiement'];
+    const rows = lignes.value.map((l) => [l.code, l.nom, ...(p ? [l.periode.ouverture] : []), plus(l), moins(l), l.solde, ...(cli ? [l.plafond] : []), dernierPaiement(l) || '']);
+    telechargerCsv(`soldes-${onglet.value}${p ? `-${du.value || 'debut'}-${au.value || 'fin'}` : ''}`, entetes, rows);
 }
 const imprimer = () => window.print();
-onMounted(async () => { d.value = await get('soldes'); });
+async function charger() { d.value = await get('soldes', { du: du.value || undefined, au: au.value || undefined }); }
+onMounted(charger);
 </script>

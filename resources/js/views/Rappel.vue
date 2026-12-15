@@ -50,6 +50,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { get } from '../api';
+import { telechargerCsv } from '../csv';
 import StatutBadge from '../components/StatutBadge.vue';
 
 const props = defineProps({ id: [String, Number] });
@@ -62,12 +63,8 @@ onMounted(async () => {
 });
 
 function exporter() {
-    const lignes = [['Client', 'Code', 'Téléphone', 'Adresse', 'BL', 'Date', 'Lot', 'Quantité']];
-    for (const c of d.value.clients) for (const l of c.livraisons) lignes.push([c.nom, c.code, c.telephone, c.adresse, l.bl_numero, l.date, l.lot, l.quantite]);
-    const csv = '﻿' + lignes.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `rappel-${d.value.lot.numero}.csv`;
-    a.click();
+    const lignes = [];
+    for (const c of d.value.clients) for (const l of c.livraisons) lignes.push([c.nom, c.code, c.telephone, c.adresse, l.bl_numero, l.date, l.lot, Number(l.quantite)]);
+    telechargerCsv(`rappel-${d.value.lot.numero}`, ['Client', 'Code', 'Téléphone', 'Adresse', 'BL', 'Date', 'Lot', 'Quantité'], lignes);
 }
 </script>

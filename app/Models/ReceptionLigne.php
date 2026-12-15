@@ -24,4 +24,5 @@ class ReceptionLigne extends Model
     public function article() { return $this->belongsTo(Article::class); }
     public function composant() { return $this->belongsTo(Composant::class); }
     public function format() { return $this->belongsTo(Format::class); }
+    public function emplacement() { return $this->belongsTo(Emplacement::class); }
 }

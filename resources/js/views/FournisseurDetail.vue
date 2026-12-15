@@ -36,6 +36,7 @@
         <section v-if="onglet === 'releve'" class="card">
             <div class="mb-3 flex items-center gap-2">
                 <h2 class="h2 flex-1">{{ t('Relevé de compte') }}</h2>
+                <router-link :to="`/fournisseurs/${f.id}/releve`" class="btn-ghost btn-sm no-print"><Icone nom="filtre" :size="16" />{{ t('Relevé détaillé par période') }}</router-link>
                 <button class="btn-ghost btn-sm no-print" @click="imprimer"><Icone nom="imprimer" :size="16" />{{ t('Imprimer') }}</button>
             </div>
             <p v-if="!d.releve.length" class="py-8 text-center text-sm text-slate-400">{{ t('Aucune opération') }}</p>
@@ -59,7 +60,7 @@
             <p v-if="!d.receptions.length" class="card py-8 text-center text-sm text-slate-400">{{ t('Aucune réception') }}</p>
             <div v-for="r in d.receptions" :key="r.id" class="card">
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-mono text-sm font-semibold text-slate-900">{{ r.numero }}</span>
+                    <router-link :to="`/receptions/${r.id}`" class="lien font-mono text-sm font-semibold">{{ r.numero }}</router-link>
                     <span class="text-sm text-slate-500">{{ fmt.date(r.date) }}</span>
                     <span v-if="r.reference_fournisseur" class="badge bg-slate-100 text-slate-600">{{ t('Réf.') }} {{ r.reference_fournisseur }}</span>
                     <span class="flex-1"></span>
