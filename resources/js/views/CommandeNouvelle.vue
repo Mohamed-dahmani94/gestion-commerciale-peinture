@@ -77,7 +77,7 @@
                     <button type="button" class="btn-icon size-11 flex-none" :disabled="f.lignes.length === 1" :aria-label="t('Supprimer')" @click="f.lignes.splice(i, 1)"><Icone nom="fermer" :size="18" /></button>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button v-for="x in formatsLigne(l)" :key="x.id" type="button" class="chip" :class="l.format_id === x.id && 'chip-actif'" @click="l.format_id = x.id">{{ x.libelle }}<span v-if="voitStock && l.article_id" class="ms-1.5 tabular text-xs opacity-70">· {{ stockDe(l.article_id, x.id) }}</span></button>
+                    <button v-for="x in formatsLigne(l)" :key="x.id" type="button" class="chip" :class="l.format_id === x.id && 'chip-actif'" @click="l.format_id = x.id; l.prix_saisi = null">{{ x.libelle }}<span v-if="voitStock && l.article_id" class="ms-1.5 tabular text-xs opacity-70">· {{ stockDe(l.article_id, x.id) }}</span></button>
                 </div>
                 <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
                     <div v-if="estLibre(l)">
@@ -93,6 +93,10 @@
                         </div>
                     </div>
                     <div>
+                        <label class="label">{{ t('Prix unitaire') }} <span v-if="l.prix_saisi !== null && tarif(l) !== null" class="text-slate-400">({{ t('tarif') }} {{ fmt.n(tarif(l), 2) }})</span></label>
+                        <input :value="l.prix_saisi ?? (tarif(l) ?? '')" type="number" step="0.01" min="0.01" inputmode="decimal" class="input tabular" :class="aValider(l) && 'ring-2 ring-amber-400'" :placeholder="t('Prix')" @input="changerPrix(l, $event.target.value)" />
+                    </div>
+                    <div>
                         <label class="label">{{ t('Remise %') }} <span class="text-slate-400">(max {{ auth.user.droits.remise_max_pct }})</span></label>
                         <input v-model.number="l.remise_pct" type="number" min="0" :max="auth.user.droits.remise_max_pct" step="0.5" class="input" placeholder="0" />
                     </div>
@@ -102,6 +106,7 @@
                     <span class="flex-1"></span>
                     <template v-if="pu(l) !== null"><span class="text-slate-500">{{ fmt.da(pu(l)) }} × {{ l.quantite || 0 }} =</span> <b class="tabular text-slate-900">{{ fmt.da(montant(l)) }}</b></template>
                     <span v-else-if="l.article_id && l.format_id" class="text-red-700">{{ t('Pas de prix pour ce format.') }}</span>
+                    <span v-if="aValider(l)" class="basis-full text-xs text-amber-800">{{ tarif(l) === null ? t('Prix sans tarif : la commande sera validée par l\'administrateur.') : t('Prix sous le tarif au-delà de votre remise autorisée : la commande sera validée par l\'administrateur.') }}</span>
                 </div>
             </div>
             <button type="button" class="btn-secondary w-full border-2 border-dashed border-slate-200 bg-transparent shadow-none ring-0 md:w-auto" @click="ajouter"><Icone nom="plus" :size="18" />{{ t('Ajouter une ligne') }}</button>
@@ -146,7 +151,18 @@ const clientsFiltres = computed(() => {
 const clientChoisi = computed(() => donnees.value.clients.find((c) => c.id === f.client_id));
 const formatDe = (l) => donnees.value.formats.find((x) => x.id === l.format_id);
 const estLibre = (l) => formatDe(l)?.poids_kg === null;
-const pu = (l) => (l.article_id && formatDe(l) && f.client_id) ? prix(f.client_id, l.article_id, formatDe(l), l.poids_unitaire_kg) : null;
+// Note 10 : le prix du tarif pré-remplit la case « Prix unitaire », que l'on peut modifier.
+const tarif = (l) => (l.article_id && formatDe(l) && f.client_id) ? prix(f.client_id, l.article_id, formatDe(l), l.poids_unitaire_kg) : null;
+const pu = (l) => (l.prix_saisi !== null && l.prix_saisi !== '' && l.prix_saisi !== undefined) ? Number(l.prix_saisi) : tarif(l);
+const remiseMax = computed(() => Number(auth.user.droits?.remise_max_pct ?? 0));
+// Baisse totale par rapport au tarif (prix modifié + remise), en %
+function baisse(l) {
+    const tr = tarif(l);
+    if (!tr || pu(l) === null) return 0;
+    return (1 - (pu(l) * (1 - (l.remise_pct || 0) / 100)) / tr) * 100;
+}
+const aValider = (l) => auth.user.role !== 'admin' && pu(l) !== null && (tarif(l) === null || baisse(l) > remiseMax.value + 0.001);
+function changerPrix(l, v) { l.prix_saisi = v === '' || v === null ? null : v; }
 const montant = (l) => Math.round((pu(l) ?? 0) * (l.quantite || 0) * (1 - (l.remise_pct || 0) / 100) * 100) / 100;
 const total = computed(() => f.lignes.reduce((s, l) => s + montant(l), 0));
 const depassement = computed(() => {
@@ -184,6 +200,7 @@ function formatsLigne(l) {
 }
 // À la sélection d'un article : si le format choisi n'a pas de stock, prendre celui qui en a le plus.
 function choisirArticle(l) {
+    l.prix_saisi = null;
     const formats = formatsLigne(l);
     if (!formats.some((x) => x.id === l.format_id)) l.format_id = formats[0]?.id ?? null;
     if (!voitStock.value || stockDe(l.article_id, l.format_id) > 0) return;
@@ -192,7 +209,7 @@ function choisirArticle(l) {
 }
 
 function ajouter() {
-    f.lignes.push({ article_id: null, format_id: donnees.value.formats.find((x) => x.code === '25KG')?.id ?? null, quantite: 1, poids_unitaire_kg: null, remise_pct: null });
+    f.lignes.push({ article_id: null, format_id: donnees.value.formats.find((x) => x.code === '25KG')?.id ?? null, quantite: 1, poids_unitaire_kg: null, remise_pct: null, prix_saisi: null });
 }
 
 onMounted(async () => {
@@ -208,10 +225,10 @@ onMounted(async () => {
 
 async function enregistrer() {
     msg.texte = '';
-    if (f.lignes.some((l) => pu(l) === null)) { Object.assign(msg, { texte: 'Une ligne n\'a pas de prix.', type: 'erreur' }); return; }
+    if (f.lignes.some((l) => pu(l) === null || pu(l) <= 0)) { Object.assign(msg, { texte: t('Une ligne n\'a pas de prix.'), type: 'erreur' }); return; }
     envoi.value = true;
     try {
-        const data = { ...f, date: new Date().toISOString().slice(0, 10), lignes: f.lignes.map((l) => ({ ...l, poids_unitaire_kg: estLibre(l) ? l.poids_unitaire_kg : null, remise_pct: l.remise_pct || 0 })) };
+        const data = { ...f, date: new Date().toISOString().slice(0, 10), lignes: f.lignes.map(({ prix_saisi, ...l }) => ({ ...l, poids_unitaire_kg: estLibre(l) ? l.poids_unitaire_kg : null, remise_pct: l.remise_pct || 0, prix_unitaire_ttc: prix_saisi !== null && prix_saisi !== '' && prix_saisi !== undefined ? Number(prix_saisi) : null })) };
         const r = await operation('commande', data);
         if (r.horsLigne) {
             alert(t('Enregistré hors ligne : sera envoyé au retour du réseau.'));

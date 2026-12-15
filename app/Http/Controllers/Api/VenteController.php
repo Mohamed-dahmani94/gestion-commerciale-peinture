@@ -55,6 +55,7 @@ class VenteController extends Controller
             'lignes.*.quantite' => 'required|integer|min:1',
             'lignes.*.poids_unitaire_kg' => 'nullable|numeric|gt:0',
             'lignes.*.remise_pct' => 'nullable|numeric|min:0|max:100',
+            'lignes.*.prix_unitaire_ttc' => 'nullable|numeric|gt:0',
         ];
     }
 
@@ -111,6 +112,7 @@ class VenteController extends Controller
         $this->autoriserBl($request->user(), $bl);
 
         return $bl->load('client', 'livreur:id,name', 'commande:id,numero', 'lignes.lot:id,numero,dlu', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.format')
+            ->makeVisible('signature_data')
             ->setAttribute('societe', \App\Services\Societe::get());
     }
 
@@ -122,10 +124,10 @@ class VenteController extends Controller
             'signature' => 'nullable|string', // image en data URL
             'photo' => 'nullable|image|max:8192',
         ]);
-        if (! empty($d['signature']) && preg_match('#^data:image/(png|jpeg);base64,#', $d['signature'], $m)) {
-            $chemin = "livraisons/{$bl->numero}-signature.{$m[1]}";
-            Storage::disk('local')->put($chemin, base64_decode(substr($d['signature'], strlen($m[0]))));
-            $d['signature_path'] = $chemin;
+        // La signature est une petite image : gardée en base, elle survit aux redémarrages du serveur
+        if (! empty($d['signature'])) {
+            abort_unless(preg_match('#^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$#', $d['signature']) && strlen($d['signature']) <= 400_000, 422, 'Signature illisible ou trop lourde.');
+            $d['signature_data'] = $d['signature'];
         }
         if ($request->hasFile('photo')) {
             $d['photo_path'] = $request->file('photo')->store('livraisons', 'local');

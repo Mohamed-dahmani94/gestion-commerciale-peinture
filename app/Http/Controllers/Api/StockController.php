@@ -93,10 +93,18 @@ class StockController extends Controller
             ->selectRaw('c.id, c.nom, c.seuil_alerte as seuil, coalesce(sum(s.quantite), 0) as stock')
             ->get();
 
+        $urgent = (int) config('gestion.alerte_dlu_urgent_jours');
+        $aujourdhui = now()->startOfDay();
         $dlu = Lot::with('article.produit', 'article.couleur', 'format')
+            ->withSum(['stocks as quantite_stock' => fn ($q) => $q->where('quantite', '>', 0)], 'quantite')
             ->whereNotNull('dlu')->where('dlu', '<=', now()->addDays($jours)->toDateString())
             ->whereHas('stocks', fn ($q) => $q->where('quantite', '>', 0))
-            ->orderBy('dlu')->get();
+            ->orderBy('dlu')->get()
+            ->each(function (Lot $l) use ($aujourdhui, $urgent) {
+                $reste = (int) $aujourdhui->diffInDays($l->dlu->copy()->startOfDay(), false);
+                $l->setAttribute('jours_restants', $reste);
+                $l->setAttribute('niveau', $reste < 0 ? 'perime' : ($reste <= $urgent ? 'urgent' : 'attention'));
+            });
 
         $bloques = Lot::with('article.produit', 'article.couleur', 'format')->where('statut', Lot::BLOQUE)
             ->whereHas('stocks', fn ($q) => $q->where('quantite', '>', 0))->get();

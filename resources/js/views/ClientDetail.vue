@@ -7,8 +7,43 @@
                 <router-link v-if="aRole('commercial')" :to="`/commandes/nouvelle?client=${c.id}`" class="btn-primary btn-sm"><Icone nom="commandes" :size="16" /> {{ t('Nouvelle commande') }}</router-link>
                 <router-link :to="`/encaissement?client=${c.id}`" class="btn-secondary btn-sm"><Icone nom="encaissement" :size="16" /> {{ t('Encaisser') }}</router-link>
                 <router-link :to="`/retours/nouveau?client=${c.id}`" class="btn-secondary btn-sm">↩️ {{ t('Retour') }}</router-link>
+                <button v-if="aRole('commercial') && etat.enLigne" class="btn-secondary btn-sm" @click="ouvrirEdition"><Icone nom="modifier" :size="16" /> {{ t('Modifier') }}</button>
             </div>
         </div>
+
+        <!-- Note 14 : modifier le client depuis sa fiche. Plafond et commercial : administrateur seulement. -->
+        <Fenetre :ouvert="!!edition" :titre="t('Modifier le client')" @fermer="edition = null">
+            <form v-if="edition" class="space-y-3" @submit.prevent="enregistrer">
+                <div><label class="label">{{ t('Nom') }}</label><input v-model="edition.nom" class="input" required /></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="label">{{ t('Téléphone') }}</label><input v-model="edition.telephone" class="input" type="tel" /></div>
+                    <div><label class="label">{{ t('Wilaya') }}</label><input v-model="edition.wilaya" class="input" /></div>
+                </div>
+                <div><label class="label">{{ t('Adresse') }}</label><input v-model="edition.adresse" class="input" /></div>
+                <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <div><label class="label">RC</label><input v-model="edition.rc" class="input" /></div>
+                    <div><label class="label">NIF</label><input v-model="edition.nif" class="input" /></div>
+                    <div><label class="label">NIS</label><input v-model="edition.nis" class="input" /></div>
+                    <div><label class="label">AI</label><input v-model="edition.ai" class="input" /></div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="label">{{ t('Plafond de crédit') }} (DA)</label>
+                        <input v-model.number="edition.plafond_credit" type="number" min="0" step="100" class="input" :disabled="!estAdmin" />
+                        <p v-if="!estAdmin" class="mt-1 text-xs text-slate-500">{{ t('Modifiable par l\'administrateur seulement.') }}</p>
+                    </div>
+                    <div>
+                        <label class="label">{{ t('Commercial') }}</label>
+                        <select v-model="edition.commercial_id" class="input" :disabled="!estAdmin">
+                            <option :value="null">—</option>
+                            <option v-for="u in commerciaux" :key="u.id" :value="u.id">{{ u.name }}</option>
+                        </select>
+                    </div>
+                </div>
+                <Message :texte="erreurEdition" />
+                <button class="btn-primary w-full" :disabled="envoi">{{ t('Enregistrer') }}</button>
+            </form>
+        </Fenetre>
 
         <div v-if="compte" class="card">
             <h2 class="h2 mb-2">{{ t('Situation client') }}</h2>
@@ -43,13 +78,45 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { aRole, auth, get } from '../api';
-import { etat } from '../offline';
+import { aRole, auth, get, put } from '../api';
+import { t } from '../i18n';
+import { etat, telecharger } from '../offline';
 import { client } from '../terrain';
+import Fenetre from '../components/Fenetre.vue';
+import Message from '../components/Message.vue';
 
 const props = defineProps({ id: [String, Number] });
 const c = computed(() => client(props.id));
 const compte = ref(null);
+const estAdmin = computed(() => auth.user.role === 'admin');
+const edition = ref(null);
+const erreurEdition = ref('');
+const envoi = ref(false);
+const commerciaux = ref([]);
+
+async function ouvrirEdition() {
+    erreurEdition.value = '';
+    const champs = ['nom', 'telephone', 'adresse', 'wilaya', 'rc', 'nif', 'nis', 'ai', 'plafond_credit', 'commercial_id'];
+    edition.value = Object.fromEntries(champs.map((k) => [k, c.value[k] ?? null]));
+    edition.value.plafond_credit = Number(c.value.plafond_credit ?? 0);
+    if (!commerciaux.value.length) {
+        try { commerciaux.value = await get('utilisateurs/role/commercial'); } catch { /* liste facultative */ }
+    }
+}
+
+async function enregistrer() {
+    erreurEdition.value = '';
+    envoi.value = true;
+    try {
+        const d = { ...edition.value };
+        if (!estAdmin.value) { delete d.plafond_credit; delete d.commercial_id; }
+        const maj = await put(`clients/${props.id}`, d);
+        Object.assign(c.value, maj); // la fiche affichée se met à jour tout de suite
+        edition.value = null;
+        telecharger().catch(() => {}); // et la copie hors-ligne
+    } catch (e) { erreurEdition.value = e.message; } finally { envoi.value = false; }
+}
+
 onMounted(async () => {
     if (etat.enLigne && auth.user.droits.voit_credit) {
         try { compte.value = await get(`clients/${props.id}/compte`); } catch (e) { /* hors-ligne */ }

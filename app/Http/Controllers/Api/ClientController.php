@@ -78,9 +78,19 @@ class ClientController extends Controller
 
     public function update(Request $request, Client $client)
     {
+        $user = $request->user();
+        $this->autoriser($user, $client);
         $data = $request->validate(collect($this->regles($client->id))->map(fn ($r) => is_string($r) ? 'sometimes|'.$r : $r)->all());
+        // Le plafond de crédit et le commercial attitré restent réservés à l'administrateur
+        if ($user->role !== User::ADMIN) {
+            abort_if(array_key_exists('plafond_credit', $data) && (float) $data['plafond_credit'] !== (float) $client->plafond_credit, 403, 'Seul l\'administrateur modifie le plafond de crédit.');
+            abort_if(array_key_exists('commercial_id', $data) && (int) $data['commercial_id'] !== (int) $client->commercial_id, 403, 'Seul l\'administrateur change le commercial du client.');
+            unset($data['plafond_credit'], $data['commercial_id']);
+        }
+        $avant = $client->only(array_keys($data));
         $client->update($data);
-        Journal::log('client.modifie', $client);
+        $changes = collect($client->getChanges())->except('updated_at')->map(fn ($v, $k) => ['avant' => $avant[$k] ?? null, 'apres' => $v])->all();
+        Journal::log('client.modifie', $client, $changes);
 
         return $client;
     }

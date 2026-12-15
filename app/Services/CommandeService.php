@@ -20,7 +20,9 @@ class CommandeService
 
     /**
      * $data = [ uuid?, client_id, date?, mode_livraison, a_facturer, notes?, saisie_hors_ligne?,
-     *           lignes: [ { article_id, format_id, quantite, poids_unitaire_kg? (libre), remise_pct? } ] ]
+     *           lignes: [ { article_id, format_id, quantite, poids_unitaire_kg? (libre), remise_pct?, prix_unitaire_ttc? } ] ]
+     * prix_unitaire_ttc : prix saisi à la place du tarif. Sous le tarif au-delà de la remise maximale du
+     * commercial, la commande attend la validation de l'administrateur.
      * Idempotent sur uuid (synchronisation hors-ligne : renvoyer deux fois ne crée pas de doublon).
      */
     public function creer(array $data, User $user): Commande
@@ -51,6 +53,7 @@ class CommandeService
             ]);
 
             $total = 0;
+            $sousTarif = [];
             foreach ($data['lignes'] as $l) {
                 $format = Format::findOrFail($l['format_id']);
                 $poids = $format->estLibre() ? (float) ($l['poids_unitaire_kg'] ?? 0) : (float) $format->poids_kg;
@@ -61,7 +64,24 @@ class CommandeService
                 if ($remise > $remiseMax) {
                     throw new RegleMetier("Remise de {$remise}% non autorisée (maximum {$remiseMax}%).");
                 }
-                $pu = $this->tarifs->prix($client->id, (int) $l['article_id'], $format, $poids);
+                $saisi = isset($l['prix_unitaire_ttc']) && $l['prix_unitaire_ttc'] !== '' ? round((float) $l['prix_unitaire_ttc'], 2) : null;
+                try {
+                    $tarif = $this->tarifs->prix($client->id, (int) $l['article_id'], $format, $poids);
+                } catch (RegleMetier $e) {
+                    if ($saisi === null) {
+                        throw $e;
+                    }
+                    $tarif = null; // pas de tarif : le prix saisi fait foi, validé par l'administrateur
+                }
+                $pu = $saisi ?? $tarif;
+                if ($pu <= 0) {
+                    throw new RegleMetier('Le prix unitaire doit être supérieur à zéro.');
+                }
+                // Baisse totale par rapport au tarif (prix modifié + remise)
+                $baisse = $tarif > 0 ? (1 - $pu * (1 - $remise / 100) / $tarif) * 100 : 0;
+                if ($user->role !== User::ADMIN && ($tarif === null || $baisse > $remiseMax + 0.001)) {
+                    $sousTarif[] = $format->libelle;
+                }
                 $montant = round($pu * (int) $l['quantite'] * (1 - $remise / 100), 2);
                 $commande->lignes()->create([
                     'article_id' => $l['article_id'],
@@ -69,6 +89,7 @@ class CommandeService
                     'poids_unitaire_kg' => $poids,
                     'quantite' => (int) $l['quantite'],
                     'prix_unitaire_ttc' => $pu,
+                    'prix_tarif_ttc' => $tarif,
                     'remise_pct' => $remise,
                     'montant_ttc' => $montant,
                 ]);
@@ -84,6 +105,10 @@ class CommandeService
                 && ! $user->droitCommercial('peut_depasser_plafond')) {
                 $commande->statut = 'en_attente_validation';
                 $commande->motif_attente = 'Dépassement du plafond de crédit';
+            }
+            if ($sousTarif) {
+                $commande->statut = 'en_attente_validation';
+                $commande->motif_attente = trim(($commande->motif_attente ? $commande->motif_attente.' ; ' : '').'Prix sous le tarif au-delà de la remise autorisée');
             }
             $commande->save();
 

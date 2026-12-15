@@ -39,6 +39,11 @@
                     </tr>
                 </tbody>
             </table>
+            <!-- Note 12 : un produit servi par plusieurs lots → son total -->
+            <div v-if="parProduit.length" class="border-t px-3 py-2 text-xs text-slate-600">
+                <span class="font-semibold">{{ d('Total par produit', 'المجموع حسب المنتج') }} :</span>
+                <span v-for="(p, i) in parProduit" :key="p.cle">{{ i ? ' · ' : ' ' }}{{ p.libelle }} = {{ p.quantite }} ({{ p.lots }} {{ d('lots', 'لوطات') }})</span>
+            </div>
             <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t px-3 py-3">
                 <span class="flex-1 text-xs text-slate-600">
                     <template v-if="totalBidons">{{ totalBidons }} {{ d('bidons', 'بيدون') }} · {{ fmt.n(totalKg) }} kg</template>
@@ -50,7 +55,8 @@
             </div>
             <div class="mt-6 grid grid-cols-2 gap-4 text-sm">
                 <div>{{ d('Livreur', 'الموزع') }} : {{ bl.livreur?.name }}</div>
-                <div class="h-20 border-t pt-1">{{ d('Signature et cachet du client', 'توقيع وختم الزبون') }}
+                <div class="min-h-20 border-t pt-1">{{ d('Signature et cachet du client', 'توقيع وختم الزبون') }}
+                    <img v-if="bl.signature_data" :src="bl.signature_data" :alt="d('Signature du client', 'توقيع الزبون')" class="mt-1 h-20 max-w-full object-contain" />
                     <div v-if="bl.statut === 'livre'" class="text-xs text-emerald-700"><Icone nom="ok" :size="16" /> {{ d('Livré le', 'سُلّم في') }} {{ new Date(bl.livre_le).toLocaleString('fr-FR') }}</div>
                 </div>
             </div>
@@ -103,6 +109,16 @@ function designation(l) {
     const texte = [nomDe(l.article?.produit), nomDe(l.article?.couleur)].filter(Boolean).join(' — ');
     return estNegoce(l) ? texte : `${texte} · ${fmt.n(l.poids_unitaire_kg)} kg`;
 }
+const parProduit = computed(() => {
+    const m = new Map();
+    for (const l of bl.value.lignes) {
+        const cle = `${l.article_id}-${l.format_id}-${l.poids_unitaire_kg}`;
+        const p = m.get(cle) ?? { cle, libelle: designation(l), quantite: 0, lots: 0 };
+        p.quantite += l.quantite; p.lots += 1;
+        m.set(cle, p);
+    }
+    return [...m.values()].filter((p) => p.lots > 1);
+});
 const totalBidons = computed(() => bl.value.lignes.filter((l) => !estNegoce(l)).reduce((s, l) => s + l.quantite, 0));
 const totalUnites = computed(() => bl.value.lignes.filter(estNegoce).reduce((s, l) => s + l.quantite, 0));
 const totalKg = computed(() => bl.value.lignes.filter((l) => !estNegoce(l)).reduce((s, l) => s + l.quantite * l.poids_unitaire_kg, 0));

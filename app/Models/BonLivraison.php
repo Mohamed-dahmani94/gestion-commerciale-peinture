@@ -10,6 +10,9 @@ class BonLivraison extends Model
 
     protected $guarded = ['id'];
 
+    // Lourde : chargée seulement sur la fiche du BL
+    protected $hidden = ['signature_data'];
+
     protected function casts(): array
     {
         return [

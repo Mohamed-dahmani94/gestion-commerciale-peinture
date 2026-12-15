@@ -154,13 +154,24 @@ const points30 = computed(() => (s30.value?.serie_ventes ?? []).map((x) => {
     return { ...x, label: d.toLocaleDateString(i18n.locale === 'ar' ? 'ar-DZ' : 'fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), court: d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' }) };
 }));
 
+// Note 1 : trois niveaux de DLU (périmé, moins de 30 jours, moins de 90 jours)
+const NIVEAUX_DLU = {
+    perime: { label: 'Périmé', teinte: 'bg-red-50 text-red-700' },
+    urgent: { label: 'DLU < 30 j', teinte: 'bg-orange-50 text-orange-700' },
+    attention: { label: 'DLU < 90 j', teinte: 'bg-amber-50 text-amber-800' },
+};
+function dluReste(l) {
+    if (l.jours_restants === undefined) return '';
+    if (l.jours_restants < 0) return t('périmé depuis') + ' ' + -l.jours_restants + ' ' + t('j');
+    return l.jours_restants === 0 ? t('expire aujourd\'hui') : t('reste') + ' ' + l.jours_restants + ' ' + t('j');
+}
 const nbAlertes = computed(() => (alertes.value ? ['bloques', 'dlu', 'vrac', 'emballages'].reduce((n, k) => n + alertes.value[k].length, 0) : 0));
 const listeAlertes = computed(() => {
     const a = alertes.value;
     if (!a) return [];
     return [
         ...a.bloques.map((l) => ({ cle: 'b' + l.id, to: `/lots/${l.id}`, icone: 'bloque', teinte: 'bg-red-50 text-red-700', type: t('Bloqué'), titre: `${l.numero} · ${articleLibelle(l.article)} ${l.format?.libelle ?? ''}`, detail: l.motif_blocage })),
-        ...a.dlu.map((l) => ({ cle: 'd' + l.id, to: `/lots/${l.id}`, icone: 'horloge', teinte: 'bg-amber-50 text-amber-800', type: t('DLU'), titre: `${l.numero} · ${articleLibelle(l.article)} ${l.format?.libelle ?? ''}`, detail: `${t('DLU')} ${fmt.date(l.dlu)}` })),
+        ...a.dlu.map((l) => ({ cle: 'd' + l.id, to: `/lots/${l.id}`, icone: 'horloge', teinte: NIVEAUX_DLU[l.niveau]?.teinte ?? NIVEAUX_DLU.attention.teinte, type: t(NIVEAUX_DLU[l.niveau]?.label ?? 'DLU'), titre: `${l.numero} · ${articleLibelle(l.article)} ${l.format?.libelle ?? ''}`, detail: `${t('DLU')} ${fmt.date(l.dlu)} · ${dluReste(l)} · ${fmt.n(l.quantite_stock, 0)} ${l.type === 'interne' ? t('unités') : 'kg'}` })),
         ...a.vrac.map((v) => ({ cle: 'v' + v.id, icone: 'rupture', teinte: 'bg-orange-50 text-orange-700', type: t('Vrac'), titre: `${v.produit} — ${v.couleur}`, detail: `${fmt.n(v.stock_kg)} kg · ${t('seuil')} ${fmt.n(v.seuil)} kg` })),
         ...a.emballages.map((c) => ({ cle: 'e' + c.id, icone: 'colis', teinte: 'bg-sky-50 text-sky-700', type: t('Emballages'), titre: c.nom, detail: `${fmt.n(c.stock, 0)} · ${t('seuil')} ${fmt.n(c.seuil, 0)}` })),
     ];

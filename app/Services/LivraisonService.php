@@ -158,7 +158,7 @@ class LivraisonService
             'statut' => 'livre',
             'livre_le' => isset($data['livre_le']) ? Carbon::parse($data['livre_le']) : now(),
             'livraison_confirmee_par' => $user->id,
-            'signature_path' => $data['signature_path'] ?? null,
+            'signature_data' => $data['signature_data'] ?? null,
             'photo_path' => $data['photo_path'] ?? null,
         ]);
         Journal::log('bl.livre', $bl, [], $user->id);

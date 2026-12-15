@@ -18,11 +18,16 @@
                     <span v-if="!l.format.poids_kg">({{ fmt.n(l.poids_unitaire_kg) }} kg)</span>
                 </div>
                 <span class="badge" :class="servi(l) === l.quantite ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'">{{ servi(l) }} / {{ l.quantite }}</span>
-                <button class="btn-secondary btn-sm" @click="suggerer(l)">{{ t('Lots suggérés') }}</button>
             </div>
+            <!-- Note 11 : le lot n'est plus imposé ; le lot conseillé (DLU la plus proche) n'est qu'une indication -->
+            <p v-if="l.conseil && servi(l) < l.quantite" class="text-xs text-slate-500">
+                {{ t('Lot conseillé') }} : <b class="font-mono">{{ l.conseil.numero }}</b> · {{ l.conseil.emplacement }}<span v-if="l.conseil.dlu"> · {{ t('DLU') }} {{ fmt.date(l.conseil.dlu) }}</span>
+            </p>
+            <p v-else-if="l.conseil === false" class="text-xs text-red-700">{{ t('Aucun lot disponible en stock pour cet article.') }}</p>
+            <p v-if="!l.prises.length" class="rounded-lg border border-dashed border-slate-200 p-2 text-center text-xs text-slate-500">{{ t('Scannez les lots pris pour cette ligne.') }}</p>
             <div v-for="(p, i) in l.prises" :key="i" class="flex flex-wrap items-center gap-2 rounded bg-slate-50 p-2 text-sm">
-                <b class="flex-1">{{ p.numero }}</b><span>{{ p.emplacement }}</span><span class="text-xs text-slate-500">{{ t('DLU') }} {{ fmt.date(p.dlu) }}</span>
-                <input v-model.number="p.quantite" type="number" min="1" class="input w-20" />
+                <b class="flex-1 font-mono">{{ p.numero }}</b><span>{{ p.emplacement }}</span><span v-if="p.dlu" class="text-xs" :class="p.alerteDlu ? 'font-semibold text-orange-700' : 'text-slate-500'">{{ t('DLU') }} {{ fmt.date(p.dlu) }}</span>
+                <input v-model.number="p.quantite" type="number" min="1" :max="p.max" class="input w-20" />
                 <button class="btn-secondary btn-sm" @click="l.prises.splice(i, 1)"><Icone nom="fermer" :size="16" /></button>
             </div>
         </div>
@@ -32,7 +37,11 @@
                 <label class="label">{{ t('Livreur') }}</label>
                 <select v-model="livreurId" class="input"><option :value="null">—</option><option v-for="u in livreurs" :key="u.id" :value="u.id">{{ u.name }}</option></select>
             </div>
-            <div class="flex items-end"><button class="btn-primary w-full" :disabled="envoi || !total" @click="valider"><Icone nom="ok" :size="16" /> {{ t('Valider') }} — BL ({{ total }} {{ t('bidons') }})</button></div>
+            <div class="space-y-2">
+                <label v-if="!complet" class="flex items-center gap-2 text-sm"><input v-model="partielle" type="checkbox" class="size-4" /> {{ t('Livraison partielle (le reste sera préparé plus tard)') }}</label>
+                <button class="btn-primary w-full" :disabled="envoi || !total || (!complet && !partielle)" @click="valider"><Icone nom="ok" :size="16" /> {{ t('Valider') }} — BL ({{ total }} / {{ attendu }})</button>
+                <p v-if="!complet && !partielle" class="text-xs text-slate-500">{{ t('Toutes les lignes doivent être scannées avant de valider.') }}</p>
+            </div>
         </div>
         <Message :texte="erreur" />
     </div>
@@ -42,7 +51,7 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { get, post } from '../api';
-import { articleLibelle, t } from '../i18n';
+import { articleLibelle, fmt, t } from '../i18n';
 import Message from '../components/Message.vue';
 import ScanCamera from '../components/ScanCamera.vue';
 
@@ -58,28 +67,31 @@ const msgScan = reactive({ texte: '', type: 'ok' });
 
 const servi = (l) => l.prises.reduce((s, p) => s + Number(p.quantite || 0), 0);
 const total = computed(() => lignes.value.reduce((s, l) => s + servi(l), 0));
+const attendu = computed(() => lignes.value.reduce((s, l) => s + l.quantite, 0));
+const complet = computed(() => lignes.value.every((l) => servi(l) === l.quantite));
+const partielle = ref(false);
+const JOURS_URGENT = 30;
 
 onMounted(async () => {
     c.value = await get(`commandes/${props.id}`);
-    lignes.value = c.value.lignes.map((l) => reactive({ ...l, prises: [] }));
+    lignes.value = c.value.lignes.map((l) => reactive({ ...l, prises: [], conseil: null }));
     livreurs.value = await get('utilisateurs/role/livreur');
-    // Pré-remplir avec les lots proposés (DLU la plus proche) ; l'ouvrier peut corriger en scannant.
-    for (const l of lignes.value) await suggerer(l);
+    // Note 11 : rien n'est pré-rempli. Le lot conseillé est affiché, l'ouvrier scanne ce qu'il prend.
+    await Promise.all(lignes.value.map(conseiller));
 });
 
-async function suggerer(l) {
-    const reste = l.quantite - servi(l);
-    if (reste <= 0) return;
-    const s = await get('stock/suggestions', { article_id: l.article_id, format_id: l.format_id, quantite: reste, poids_unitaire_kg: l.format.poids_kg ? null : l.poids_unitaire_kg });
-    for (const x of s) ajouterPrise(l, x);
-    if (servi(l) < l.quantite) Object.assign(msgScan, { texte: `Stock insuffisant : ${articleTexte(l)} — ${servi(l)} / ${l.quantite}`, type: 'info' });
+async function conseiller(l) {
+    try {
+        const s = await get('stock/suggestions', { article_id: l.article_id, format_id: l.format_id, quantite: l.quantite, poids_unitaire_kg: l.format.poids_kg ? null : l.poids_unitaire_kg });
+        l.conseil = s[0] ?? false;
+    } catch { l.conseil = null; }
 }
 
 const articleTexte = (l) => `${articleLibelle(l.article)} ${l.format.libelle}`;
 
 function ajouterPrise(l, x) {
     const p = l.prises.find((p) => p.lot_id === x.lot_id && p.emplacement_id === x.emplacement_id);
-    if (p) p.quantite += x.quantite;
+    if (p) p.quantite = Math.min(p.quantite + x.quantite, x.max ?? Infinity);
     else l.prises.push({ ...x });
 }
 
@@ -92,11 +104,16 @@ async function scanne(code) {
         if (!l) throw new Error(`${lot.numero} : ce lot ne correspond à aucune ligne de la commande.`);
         const emp = lot.emplacements.find((e) => e.type === 'stockage' && e.quantite > 0);
         if (!emp) throw new Error(`${lot.numero} : plus de stock disponible.`);
-        // Le lot scanné remplace les suggestions de cette ligne
-        if (!l.prises.some((p) => p.lot_id === lot.id)) l.prises = [];
+        if (lot.dlu && new Date(lot.dlu) < new Date(new Date().toDateString())) throw new Error(`⛔ ${lot.numero} : ${t('lot périmé')} (${t('DLU')} ${fmt.date(lot.dlu)}).`);
+        // Note 12 : plusieurs lots par ligne ; chaque lot scanné s'ajoute jusqu'à la quantité commandée
         const reste = l.quantite - servi(l);
-        ajouterPrise(l, { lot_id: lot.id, numero: lot.numero, dlu: lot.dlu, emplacement_id: emp.emplacement_id, emplacement: emp.emplacement, quantite: Math.max(0, Math.min(reste, emp.quantite)) });
-        Object.assign(msgScan, { texte: `✓ ${lot.numero} → ${articleTexte(l)}`, type: 'ok' });
+        if (reste <= 0) throw new Error(`${articleTexte(l)} : ${t('ligne déjà complète')} (${servi(l)} / ${l.quantite}).`);
+        const jours = lot.dlu ? Math.floor((new Date(lot.dlu) - new Date(new Date().toDateString())) / 86400000) : null;
+        const alerteDlu = jours !== null && jours <= JOURS_URGENT;
+        ajouterPrise(l, { lot_id: lot.id, numero: lot.numero, dlu: lot.dlu, emplacement_id: emp.emplacement_id, emplacement: emp.emplacement, quantite: Math.min(reste, emp.quantite), max: emp.quantite, alerteDlu });
+        Object.assign(msgScan, alerteDlu
+            ? { texte: `⚠ ${lot.numero} → ${articleTexte(l)} : ${t('DLU proche')} (${fmt.date(lot.dlu)})`, type: 'info' }
+            : { texte: `✓ ${lot.numero} → ${articleTexte(l)} (${servi(l)} / ${l.quantite})`, type: 'ok' });
     } catch (e) { Object.assign(msgScan, { texte: e.message, type: 'erreur' }); }
 }
 

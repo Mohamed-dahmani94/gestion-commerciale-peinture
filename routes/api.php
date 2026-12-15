@@ -51,7 +51,6 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
         Route::get('utilisateurs', [UserController::class, 'index']);
         Route::post('utilisateurs', [UserController::class, 'store']);
         Route::put('utilisateurs/{user}', [UserController::class, 'update']);
-        Route::put('clients/{client}', [ClientController::class, 'update']);
         Route::put('clients/{client}/tarifs', [ClientController::class, 'tarifs']);
         Route::get('tarifs', [ClientController::class, 'grilleTarifs']);
         Route::put('tarifs', [ClientController::class, 'tarifsBase']);
@@ -65,6 +64,7 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
     // Clients
     Route::get('clients', [ClientController::class, 'index']);
     Route::post('clients', [ClientController::class, 'store'])->middleware('role:commercial');
+    Route::put('clients/{client}', [ClientController::class, 'update'])->middleware('role:commercial');
     Route::get('clients/{client}', [ClientController::class, 'show']);
     Route::get('clients/{client}/compte', [ClientController::class, 'compte']);
 

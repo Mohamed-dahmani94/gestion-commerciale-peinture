@@ -20,7 +20,7 @@
                 <tbody>
                     <tr v-for="l in c.lignes" :key="l.id">
                         <td>{{ articleLibelle(l.article) }}</td><td>{{ l.format.libelle }} <span v-if="!l.format.poids_kg">({{ fmt.n(l.poids_unitaire_kg) }} kg)</span></td>
-                        <td>{{ l.quantite }}</td><td>{{ fmt.da(l.prix_unitaire_ttc) }}</td><td>{{ Number(l.remise_pct) || '' }}</td><td class="text-end">{{ fmt.da(l.montant_ttc) }}</td>
+                        <td>{{ l.quantite }}</td><td>{{ fmt.da(l.prix_unitaire_ttc) }}<div v-if="l.prix_tarif_ttc != null && Number(l.prix_tarif_ttc) !== Number(l.prix_unitaire_ttc)" class="text-xs text-amber-700">{{ t('tarif') }} {{ fmt.da(l.prix_tarif_ttc) }}</div></td><td>{{ Number(l.remise_pct) || '' }}</td><td class="text-end">{{ fmt.da(l.montant_ttc) }}</td>
                     </tr>
                     <tr><td colspan="5" class="text-end font-bold">{{ t('Total') }} TTC</td><td class="text-end font-bold">{{ fmt.da(c.total_ttc) }}</td></tr>
                 </tbody>

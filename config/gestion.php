@@ -22,6 +22,8 @@ return [
     // des emballages n'est pas encore à jour.
     'stock_emballage_negatif' => env('STOCK_EMBALLAGE_NEGATIF', true),
 
-    // Alerte DLU : nombre de jours avant expiration
-    'alerte_dlu_jours' => 30,
+    // Alertes DLU (jours avant expiration) : « attention » sous le premier seuil, « urgent » sous le second.
+    // Un lot périmé n'est plus proposé ni accepté en préparation de commande.
+    'alerte_dlu_jours' => (int) env('ALERTE_DLU_JOURS', 90),
+    'alerte_dlu_urgent_jours' => (int) env('ALERTE_DLU_URGENT_JOURS', 30),
 ];

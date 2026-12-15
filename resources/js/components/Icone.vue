@@ -10,6 +10,7 @@ import {
     Wallet, Building2, Settings, KeyRound, BarChart3, RefreshCw, LogOut, Languages, Menu, X, ChevronLeft, ChevronRight,
     Plus, Search, AlertTriangle, Ban, Clock, PackageX, TrendingUp, TrendingDown, Minus, Printer, Wifi, WifiOff, CircleCheck,
     ArrowRight, ArrowLeft, Package, Factory, Receipt, Coins, Percent, Weight, Calendar, MoreHorizontal, Phone, MapPin, Download,
+    Pencil, Paperclip, Filter, CalendarDays, GripVertical, Layers, Warehouse,
 } from 'lucide-vue-next';
 
 const ICONES = {
@@ -20,7 +21,8 @@ const ICONES = {
     horloge: Clock, rupture: PackageX, hausse: TrendingUp, baisse: TrendingDown, stable: Minus, imprimer: Printer, enligne: Wifi,
     horsligne: WifiOff, ok: CircleCheck, fleche: ArrowRight, retour: ArrowLeft, colis: Package, usine: Factory, facture: Receipt,
     argent: Coins, pourcent: Percent, poids: Weight, calendrier: Calendar, plusieurs: MoreHorizontal, telephone: Phone, lieu: MapPin,
-    telecharger: Download, fabrication: FlaskConical,
+    telecharger: Download, fabrication: FlaskConical, modifier: Pencil, piece: Paperclip, filtre: Filter, planning: CalendarDays,
+    deplacer: GripVertical, colisage: Layers, depot: Warehouse,
 };
 
 const props = defineProps({ nom: { type: String, required: true }, size: { type: [Number, String], default: 20 } });
