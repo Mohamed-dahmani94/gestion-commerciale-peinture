@@ -43,6 +43,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, onMounted, ref } from 'vue';
 import QRCode from 'qrcode';
 import JsBarcode from 'jsbarcode';
@@ -74,7 +75,7 @@ const cssPage = computed(() => modele.value === 'a4'
 
 function imprimer() {
     localStorage.setItem('etiquette_modele', modele.value);
-    window.print();
+    imprimerPage();
 }
 </script>
 

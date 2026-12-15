@@ -157,6 +157,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, onMounted, reactive, ref as vref } from 'vue';
 import { aRole, get, post } from '../api';
 import { fmt, i18n, t } from '../i18n';
@@ -255,7 +256,7 @@ function exporter() {
     telechargerCsv(nom, [t('Lot'), t('Lot fournisseur'), t('Produit'), t('Couleur'), t('Format'), t('Dépôt'), t('Emplacement'), t('Statut'), t('DLU'), unite.value === 'kg' ? 'kg' : t('Quantité')],
         lignes.value.map((r) => [r.lot, r.numero_lot_fournisseur, loc(r.produit, r.produit_ar), loc(r.couleur, r.couleur_ar), r.format ?? t('Vrac'), r.depot, r.emplacement, t(r.statut === 'bloque' ? 'Bloqué' : 'Disponible'), r.dlu, Number(r.quantite)]));
 }
-const imprimer = () => window.print();
+const imprimer = () => imprimerPage();
 
 async function transferer() {
     erreur.value = '';

@@ -106,6 +106,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, onMounted, ref as vref } from 'vue';
 import { useRouter } from 'vue-router';
 import { get, post, put } from '../api';
@@ -200,7 +201,7 @@ async function changerStatut(statut) {
 function lancer(p) {
     router.push({ path: '/fabrications/nouvelle', query: { plan: p.id, quantite: p.quantite_kg, ...(p.recette_id ? { recette: p.recette_id } : { article: p.article_id }) } });
 }
-const imprimer = () => window.print();
+const imprimer = () => imprimerPage();
 
 onMounted(async () => {
     await chargerRef();

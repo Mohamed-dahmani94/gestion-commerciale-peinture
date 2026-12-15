@@ -135,6 +135,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, onMounted, ref } from 'vue';
 import { get } from '../api';
 import { fmt, i18n, t } from '../i18n';
@@ -208,6 +209,6 @@ const lignesCreances = computed(() => s.value.creances.top.map((c) => ({
     couleur: c.depasse ? '#dc3c3d' : '#257de0',
 })));
 
-const print = () => window.print();
+const print = () => imprimerPage();
 onMounted(() => choisir('30j'));
 </script>

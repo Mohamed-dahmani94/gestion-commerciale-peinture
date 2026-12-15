@@ -103,6 +103,7 @@
                 <button class="btn-secondary w-full text-red-600" @click="deconnexion"><Icone nom="sortie" :size="18" />{{ t('Déconnexion') }}</button>
             </div>
         </transition>
+        <SecoursImpression />
     </div>
 </template>
 
@@ -115,6 +116,7 @@ import Icone from './components/Icone.vue';
 import Avatar from './components/Avatar.vue';
 import Marque from './components/Marque.vue';
 import EtatSync from './components/EtatSync.vue';
+import SecoursImpression from './components/SecoursImpression.vue';
 
 const router = useRouter();
 const route = useRoute();

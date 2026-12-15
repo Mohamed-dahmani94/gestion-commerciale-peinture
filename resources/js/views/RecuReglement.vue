@@ -56,6 +56,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, onMounted, ref } from 'vue';
 import { get } from '../api';
 import { fmt, i18n, t } from '../i18n';
@@ -78,5 +79,5 @@ onMounted(async () => {
         majSociete(r.value.societe);
     } catch (e) { erreur.value = e.message; }
 });
-function imprimer() { window.print(); }
+function imprimer() { imprimerPage(); }
 </script>

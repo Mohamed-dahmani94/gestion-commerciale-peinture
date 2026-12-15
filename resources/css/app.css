@@ -104,6 +104,12 @@ a[href^='tel:'], .font-mono, .ltr { unicode-bidi: isolate; direction: ltr; }
 .page-enter-active { transition: opacity 0.18s ease, transform 0.18s ease; }
 .page-enter-from { opacity: 0; transform: translateY(4px); }
 
+/* « print: » vaut aussi pour le PDF fabriqué sur téléphone (classe .mode-impression sur <html>) */
+@custom-variant print {
+    @media print { @slot; }
+    &:where(.mode-impression, .mode-impression *) { @slot; }
+}
+
 @media print {
     .app-shell { padding: 0 !important; }
     main { padding: 0 !important; max-width: none !important; }
@@ -111,3 +117,17 @@ a[href^='tel:'], .font-mono, .ltr { unicode-bidi: isolate; direction: ltr; }
     body { background: white !important; }
     .card { box-shadow: none !important; }
 }
+.mode-impression .app-shell { padding: 0 !important; }
+.mode-impression main { padding: 16px !important; width: 800px !important; max-width: none !important; margin: 0 !important; background: white !important; }
+.mode-impression .no-print { display: none !important; }
+.mode-impression .card { box-shadow: none !important; }
+
+/* Papier ou PDF : les tableaux tiennent dans la largeur de la page, sans défilement */
+@media print {
+    .table { display: table !important; overflow: visible !important; }
+    .table td, .table th { white-space: normal !important; padding-inline: 6px !important; }
+    .overflow-x-auto { overflow: visible !important; }
+}
+.mode-impression .table { display: table !important; overflow: visible !important; }
+.mode-impression .table td, .mode-impression .table th { white-space: normal !important; padding-inline: 6px !important; }
+.mode-impression .overflow-x-auto { overflow: visible !important; }

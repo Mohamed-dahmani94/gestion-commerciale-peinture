@@ -48,6 +48,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { onMounted, ref } from 'vue';
 import { get } from '../api';
 import { telechargerCsv } from '../csv';
@@ -56,7 +57,7 @@ import StatutBadge from '../components/StatutBadge.vue';
 const props = defineProps({ id: [String, Number] });
 const d = ref(null);
 const erreur = ref('');
-const print = () => window.print();
+const print = () => imprimerPage();
 
 onMounted(async () => {
     try { d.value = await get(`lots/${props.id}/aval`); } catch (e) { erreur.value = e.message; }
