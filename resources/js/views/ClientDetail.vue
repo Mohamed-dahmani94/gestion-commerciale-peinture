@@ -3,6 +3,7 @@
         <div class="card">
             <h1 class="h1">{{ c.nom }} <span class="text-sm text-slate-500">{{ c.code }}</span></h1>
             <p class="text-sm"><a v-if="c.telephone" :href="`tel:${c.telephone}`" class="lien"><Icone nom="telephone" :size="16" /> {{ c.telephone }}</a> · {{ c.adresse }} {{ c.wilaya }}</p>
+            <ChoixCategorie v-if="c.categorie || estAdmin" class="mt-2" type="client" :tiers="c" @change="(m) => { Object.assign(c, m); telecharger().catch(() => {}); }" />
             <div class="mt-3 flex flex-wrap gap-2">
                 <router-link v-if="aRole('commercial')" :to="`/commandes/nouvelle?client=${c.id}`" class="btn-primary btn-sm"><Icone nom="commandes" :size="16" /> {{ t('Nouvelle commande') }}</router-link>
                 <router-link :to="`/encaissement?client=${c.id}`" class="btn-secondary btn-sm"><Icone nom="encaissement" :size="16" /> {{ t('Encaisser') }}</router-link>
@@ -94,6 +95,7 @@ import { etat, telecharger } from '../offline';
 import { client } from '../terrain';
 import Fenetre from '../components/Fenetre.vue';
 import Message from '../components/Message.vue';
+import ChoixCategorie from '../components/ChoixCategorie.vue';
 
 const props = defineProps({ id: [String, Number] });
 const c = computed(() => client(props.id));

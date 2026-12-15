@@ -11,6 +11,7 @@
                     <span v-if="f.adresse" class="inline-flex items-center gap-1"><Icone nom="lieu" :size="14" />{{ f.adresse }}</span>
                     <span v-if="f.nif">NIF {{ f.nif }}</span><span v-if="f.rc">RC {{ f.rc }}</span>
                 </p>
+                <ChoixCategorie class="mt-1" type="fournisseur" :tiers="f" @change="(m) => Object.assign(d.fournisseur, m)" />
             </div>
             <div class="no-print flex flex-wrap gap-2">
                 <button class="btn-secondary btn-sm" @click="fenetre = 'modifier'"><Icone nom="parametres" :size="16" />{{ t('Modifier') }}</button>
@@ -118,6 +119,7 @@ import Message from '../components/Message.vue';
 import Fenetre from '../components/Fenetre.vue';
 import OperationTresorerie from '../components/OperationTresorerie.vue';
 import FormFournisseur from '../components/FormFournisseur.vue';
+import ChoixCategorie from '../components/ChoixCategorie.vue';
 
 const props = defineProps({ id: [String, Number] });
 const ONGLETS = [{ k: 'releve', l: 'Relevé' }, { k: 'receptions', l: 'Réceptions' }, { k: 'paiements', l: 'Paiements' }];

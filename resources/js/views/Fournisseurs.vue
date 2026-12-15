@@ -13,6 +13,14 @@
             <input v-model="q" class="input ps-10" :placeholder="t('Nom, code ou téléphone')" />
         </div>
 
+        <div v-if="categories.length" class="scroll-fin -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:px-0">
+            <button class="chip flex-none" :class="cat === null && 'chip-actif'" @click="cat = null">{{ t('Toutes') }}</button>
+            <button v-for="c in categories" :key="c.id" class="chip flex-none" :class="cat === c.id && 'chip-actif'" @click="cat = c.id">
+                <span class="size-2.5 rounded-full" :style="{ backgroundColor: c.couleur || '#64748b' }"></span>{{ nomCat(c) }} <span class="opacity-60">{{ c.n }}</span>
+            </button>
+            <button class="chip flex-none" :class="cat === 0 && 'chip-actif'" @click="cat = 0">{{ t('Sans catégorie') }}</button>
+        </div>
+
         <div v-if="!liste" class="grid gap-3 md:grid-cols-2 xl:grid-cols-3"><div v-for="i in 3" :key="i" class="card h-36 animate-pulse bg-slate-100/60"></div></div>
         <p v-else-if="!filtres.length" class="card py-10 text-center text-sm text-slate-400">{{ t('Aucun fournisseur') }}</p>
         <div v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -23,6 +31,7 @@
                         <p class="truncate font-semibold text-slate-900">{{ f.raison_sociale }}</p>
                         <p class="truncate text-xs text-slate-500"><span class="font-mono">{{ f.code }}</span><template v-if="f.telephone"> · <span class="ltr">{{ f.telephone }}</span></template></p>
                     </div>
+                    <span v-if="f.categorie" class="badge" :style="pastille(f.categorie)">{{ nomCat(f.categorie) }}</span>
                     <span v-if="!f.actif" class="badge bg-slate-100 text-slate-500">{{ t('Inactif') }}</span>
                 </div>
                 <div class="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-xs">
@@ -46,13 +55,20 @@ import { t } from '../i18n';
 import Avatar from '../components/Avatar.vue';
 import Fenetre from '../components/Fenetre.vue';
 import FormFournisseur from '../components/FormFournisseur.vue';
+import { nomCat, pastille } from '../categories';
 
 const liste = ref(null);
 const q = ref('');
 const nouveau = ref(false);
+const cat = ref(null); // null : toutes ; 0 : sans catégorie
+const categories = computed(() => {
+    const m = new Map();
+    for (const f of liste.value ?? []) if (f.categorie) m.set(f.categorie.id, { ...f.categorie, n: (m.get(f.categorie.id)?.n ?? 0) + 1 });
+    return [...m.values()];
+});
 const filtres = computed(() => {
     const s = q.value.toLowerCase();
-    return (liste.value ?? []).filter((f) => !s || f.raison_sociale.toLowerCase().includes(s) || f.code.toLowerCase().includes(s) || (f.telephone || '').includes(s));
+    return (liste.value ?? []).filter((f) => cat.value === null || (f.categorie_id ?? 0) === cat.value).filter((f) => !s || f.raison_sociale.toLowerCase().includes(s) || f.code.toLowerCase().includes(s) || (f.telephone || '').includes(s));
 });
 const totalDu = computed(() => (liste.value ?? []).reduce((n, f) => n + Math.max(0, f.compte.solde), 0));
 onMounted(async () => { liste.value = await get('fournisseurs'); });

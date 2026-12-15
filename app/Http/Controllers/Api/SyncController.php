@@ -28,8 +28,8 @@ class SyncController extends Controller
     public function pull(Request $request, CompteClientService $compte)
     {
         $user = $request->user();
-        $clients = ClientController::visibles($user)->where('actif', true)->orderBy('nom')
-            ->get(['id', 'uuid', 'code', 'nom', 'telephone', 'adresse', 'wilaya', 'plafond_credit', 'commercial_id']);
+        $clients = ClientController::visibles($user)->with('categorie:id,nom,nom_ar,couleur')->where('actif', true)->orderBy('nom')
+            ->get(['id', 'uuid', 'code', 'nom', 'telephone', 'adresse', 'wilaya', 'plafond_credit', 'commercial_id', 'categorie_id', 'categorie_manuelle']);
         $voitCredit = (bool) $user->droitCommercial('voit_credit');
         if ($voitCredit) {
             $clients->each(fn ($c) => $c->solde = $compte->solde($c));

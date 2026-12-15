@@ -32,7 +32,7 @@ class ClientController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $clients = self::visibles($user)->with('commercial:id,name')
+        $clients = self::visibles($user)->with('commercial:id,name', 'categorie:id,nom,nom_ar,couleur')
             ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->where('nom', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%")->orWhere('telephone', 'like', "%{$t}%")))
             ->where('actif', true)->orderBy('nom')->get();
 
@@ -46,7 +46,7 @@ class ClientController extends Controller
     public function show(Request $request, Client $client)
     {
         $this->autoriser($request->user(), $client);
-        $client->load('commercial:id,name', 'tarifs');
+        $client->load('commercial:id,name', 'tarifs', 'categorie:id,nom,nom_ar,couleur');
         if ($request->user()->droitCommercial('voit_credit')) {
             $client->compte = $this->compte->detail($client);
         }

@@ -6,6 +6,7 @@
         </div>
 
         <TarifsGrille v-if="onglet === 'tarifs'" />
+        <Classification v-else-if="onglet === 'classification'" />
         <EditeurTable v-else :key="onglet" v-bind="config[onglet]" @change="chargerRef(true)" />
     </div>
 </template>
@@ -17,10 +18,11 @@ import { get } from '../api';
 import { articleLibelle, t } from '../i18n';
 import EditeurTable from '../components/EditeurTable.vue';
 import TarifsGrille from '../components/TarifsGrille.vue';
+import Classification from '../components/Classification.vue';
 
 const onglet = vref('clients');
 const onglets = [
-    { k: 'clients', l: 'Clients' }, { k: 'tarifs', l: 'Tarifs' }, { k: 'articles', l: 'Articles' }, { k: 'produits', l: 'Produits' },
+    { k: 'clients', l: 'Clients' }, { k: 'classification', l: 'Classification' }, { k: 'tarifs', l: 'Tarifs' }, { k: 'articles', l: 'Articles' }, { k: 'produits', l: 'Produits' },
     { k: 'couleurs', l: 'Couleurs' }, { k: 'formats', l: 'Formats' }, { k: 'colisages', l: 'Colisages' }, { k: 'produitFormats', l: 'Formats par produit' },
     { k: 'composants', l: 'Emballages' }, { k: 'emplacementsDefaut', l: 'Emplacements fixes' },
     { k: 'fournisseurs', l: 'Fournisseurs' }, { k: 'depots', l: 'Dépôts' }, { k: 'emplacements', l: 'Emplacements' },

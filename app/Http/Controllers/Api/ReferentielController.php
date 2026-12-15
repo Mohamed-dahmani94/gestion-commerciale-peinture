@@ -27,6 +27,9 @@ class ReferentielController extends Controller
             'colisages' => [Models\Colisage::class, ['format_id' => 'required|exists:formats,id', 'libelle' => 'required|string|max:40', 'libelle_ar' => 'nullable|string|max:40', 'unites' => 'required|integer|min:2|max:10000', 'actif' => 'boolean'], ['format:id,code,libelle'], 'format_id'],
             'produit-formats' => [Models\ProduitFormat::class, ['produit_id' => 'required|exists:produits,id', 'format_id' => 'required|exists:formats,id', 'colisage_id' => 'nullable|exists:colisages,id', 'actif' => 'boolean'], ['produit:id,code,nom_fr,nom_ar', 'format:id,code,libelle', 'colisage'], 'produit_id'],
             'emplacements-defaut' => [Models\EmplacementDefaut::class, ['article_id' => 'required|exists:articles,id', 'format_id' => 'nullable|exists:formats,id', 'emplacement_id' => 'required|exists:emplacements,id', 'actif' => 'boolean'], ['article.produit:id,nom_fr,nom_ar', 'article.couleur:id,nom_fr,nom_ar', 'format:id,code,libelle', 'emplacement:id,depot_id,code,libelle', 'depot:id,code'], 'article_id'],
+            'categories-tiers' => [Models\CategorieTiers::class, ['type' => 'required|in:client,fournisseur', 'nom' => 'required|string|max:60', 'nom_ar' => 'nullable|string|max:60',
+                'couleur' => 'nullable|string|max:7', 'ordre' => 'nullable|integer|min:0', 'regles' => 'nullable|array|max:10', 'regles.*.critere' => 'required|string|max:40',
+                'regles.*.operateur' => 'required|in:'.implode(',', \App\Services\ClassificationService::OPERATEURS), 'regles.*.valeur' => 'nullable|string|max:60', 'actif' => 'boolean'], [], 'ordre', true],
             'composants' => [Models\Composant::class, ['code' => 'required|string|max:30', 'nom' => 'required|string', 'unite' => 'nullable|string', 'seuil_alerte' => 'nullable|numeric|min:0', 'actif' => 'boolean'], [], 'nom'],
             'fournisseurs' => [Models\Fournisseur::class, ['code' => 'required|string|max:30', 'raison_sociale' => 'required|string', 'telephone' => 'nullable|string', 'adresse' => 'nullable|string', 'nif' => 'nullable|string', 'rc' => 'nullable|string', 'actif' => 'boolean'], [], 'raison_sociale'],
             'comptes-tresorerie' => [Models\CompteTresorerie::class, ['code' => 'required|string|max:20', 'nom' => 'required|string', 'nom_ar' => 'nullable|string', 'type' => 'required|in:caisse,cheques,banque', 'usage' => 'nullable|in:especes,cheque,virement', 'user_id' => 'nullable|exists:users,id', 'banque' => 'nullable|string', 'rib' => 'nullable|string', 'solde_initial' => 'nullable|numeric', 'actif' => 'boolean'], ['user:id,name'], 'id', true],
@@ -87,6 +90,15 @@ class ReferentielController extends Controller
             if ((int) Models\Colisage::whereKey($data['colisage_id'])->value('format_id') !== $formatId) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['colisage_id' => 'Ce colisage appartient à un autre format.']);
             }
+        }
+        if ($ressource === 'categories-tiers' && isset($data['regles'])) {
+            $criteres = \App\Services\ClassificationService::CRITERES[$data['type'] ?? $obj?->type] ?? [];
+            foreach ($data['regles'] as $i => $r) {
+                if (! isset($criteres[$r['critere']])) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(["regles.{$i}.critere" => 'Critère inconnu : '.$r['critere'].'.']);
+                }
+            }
+            $data['regles'] = array_values($data['regles']);
         }
         if ($ressource === 'emplacements-defaut' && ! empty($data['emplacement_id'])) {
             $data['depot_id'] = Models\Emplacement::whereKey($data['emplacement_id'])->value('depot_id');

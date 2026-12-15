@@ -22,6 +22,7 @@ Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,
 
 Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(function () {
     Route::get('me', [AuthController::class, 'me']);
+    Route::put('me/tableau-bord', [AuthController::class, 'tableauBord']);
     Route::post('logout', [AuthController::class, 'logout']);
 
     // Référentiel : lecture pour tous, écriture admin
@@ -46,6 +47,9 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
         Route::post('recettes', [\App\Http\Controllers\Api\FabricationController::class, 'enregistrerRecette']);
         Route::put('recettes/{recette}', [\App\Http\Controllers\Api\FabricationController::class, 'enregistrerRecette']);
         Route::get('soldes', [\App\Http\Controllers\Api\SoldeController::class, 'index']);
+        Route::get('classification/criteres', [\App\Http\Controllers\Api\ClassificationController::class, 'criteres']);
+        Route::post('classification/recalculer', [\App\Http\Controllers\Api\ClassificationController::class, 'recalculer']);
+        Route::put('classification/{type}/{id}', [\App\Http\Controllers\Api\ClassificationController::class, 'affecter'])->whereNumber('id');
         Route::post('ref/{ressource}', [ReferentielController::class, 'store']);
         Route::put('ref/{ressource}/{id}', [ReferentielController::class, 'update']);
         Route::put('formats/{format}/nomenclature', [ReferentielController::class, 'nomenclature']);

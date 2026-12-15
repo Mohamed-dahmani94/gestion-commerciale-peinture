@@ -37,6 +37,20 @@ class AuthController extends Controller
         return $this->profil($request->user());
     }
 
+    /** Note 22 : cartes du tableau de bord (ordre, taille, visibles) de l'utilisateur connecté. null : disposition par défaut. */
+    public function tableauBord(Request $request)
+    {
+        $d = $request->validate([
+            'cartes' => 'present|nullable|array|max:30',
+            'cartes.*.id' => 'required|string|max:30|regex:/^[a-z0-9_-]+$/',
+            'cartes.*.taille' => 'required|in:petit,moyen,large',
+            'cartes.*.visible' => 'required|boolean',
+        ]);
+        $request->user()->forceFill(['tableau_bord' => $d['cartes']])->save();
+
+        return ['tableau_bord' => $request->user()->tableau_bord];
+    }
+
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
@@ -54,6 +68,7 @@ class AuthController extends Controller
             'username' => $user->username,
             'role' => $user->role,
             'locale' => $user->locale,
+            'tableau_bord' => $user->tableau_bord,
             'droits' => [
                 'peut_creer_client' => (bool) $user->droitCommercial('peut_creer_client'),
                 'remise_max_pct' => (float) $user->droitCommercial('remise_max_pct'),

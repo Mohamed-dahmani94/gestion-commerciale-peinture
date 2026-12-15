@@ -20,7 +20,7 @@ class FournisseurController extends Controller
 
         return Fournisseur::query()
             ->when($q, fn ($w) => $w->where(fn ($x) => $x->where('raison_sociale', 'like', "%{$q}%")->orWhere('code', 'like', "%{$q}%")->orWhere('telephone', 'like', "%{$q}%")))
-            ->withCount('receptions')->withMax('receptions', 'date')
+            ->with('categorie:id,nom,nom_ar,couleur')->withCount('receptions')->withMax('receptions', 'date')
             ->orderByDesc('actif')->orderBy('raison_sociale')->get()
             ->map(fn ($f) => $f->setAttribute('compte', $this->tresorerie->compteFournisseur($f)));
     }
@@ -28,7 +28,7 @@ class FournisseurController extends Controller
     public function show(Fournisseur $fournisseur)
     {
         return [
-            'fournisseur' => $fournisseur,
+            'fournisseur' => $fournisseur->load('categorie:id,nom,nom_ar,couleur'),
             'compte' => $this->tresorerie->compteFournisseur($fournisseur),
             'releve' => $this->tresorerie->releveFournisseur($fournisseur),
             'receptions' => $fournisseur->receptions()->with('lignes.article.produit', 'lignes.article.couleur', 'lignes.composant', 'lignes.lot:id,numero,statut')
