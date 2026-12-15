@@ -20,6 +20,7 @@
 
     <form v-else class="space-y-4" @submit.prevent="enregistrer">
         <h1 class="h1">{{ t('Nouvelle fabrication') }}</h1>
+        <p v-if="plan" class="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800"><Icone nom="planning" :size="16" /> {{ t('Fabrication programmée : elle sera marquée terminée à l\'enregistrement.') }}</p>
 
         <!-- 1. Quoi fabriquer -->
         <div class="card space-y-3">
@@ -114,11 +115,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref as vref } from 'vue';
+import { computed, onMounted, reactive, ref as vref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { aRole, get, post } from '../api';
 import { articleLibelle, fmtBrut, t } from '../i18n';
-import { chargerRef, emplacementLibelle, ref } from '../ref';
+import { chargerRef, emplacementDefaut, emplacementLibelle, ref } from '../ref';
 import Message from '../components/Message.vue';
 
 const route = useRoute();
@@ -131,6 +132,7 @@ const ajoutMatiere = vref(null);
 const erreur = vref('');
 const envoi = vref(false);
 const resultat = vref(null);
+const plan = vref(null);
 
 const finis = computed(() => ref.articles.filter((a) => a.nature === 'fini'));
 const matieresRestantes = computed(() => ref.articles.filter((a) => a.nature === 'matiere' && !matieresUtilisees.value.some((m) => m.article_id === a.id)));
@@ -139,6 +141,9 @@ const pris = (m) => m.lots.reduce((s, l) => s + Number(l.pris || 0), 0);
 const ecart = (m) => m.quantite_kg ? m.quantite_kg - pris(m) : 0;
 const totalConsomme = computed(() => Math.round(matieresUtilisees.value.reduce((s, m) => s + pris(m), 0) * 1000) / 1000);
 const rendement = computed(() => totalConsomme.value > 0 ? 100 * Number(f.quantite_produite_kg || 0) / totalConsomme.value : 0);
+
+// Note 2 : le produit fabriqué va à son emplacement fixe (proposé, modifiable)
+watch(() => f.article_id, (id) => { const e = emplacementDefaut(id, null); if (e) f.emplacement_id = e; });
 
 function choisirRecette(r) {
     sansRecette.value = false;
@@ -172,6 +177,7 @@ async function ajouterMatiere() {
 
 function reinitialiser() {
     resultat.value = null;
+    plan.value = null;
     Object.assign(f, { recette_id: null, article_id: null, date: aujourdhui(), quantite_prevue_kg: 100, quantite_produite_kg: null, dlu: '', notes: '' });
     matieresUtilisees.value = [];
     sansRecette.value = !recettes.value.length;
@@ -184,6 +190,7 @@ async function enregistrer() {
         resultat.value = await post('fabrications', {
             ...f,
             dlu: f.dlu || null,
+            plan_id: plan.value || null,
             quantite_prevue_kg: f.recette_id ? f.quantite_prevue_kg : null,
             consommations: matieresUtilisees.value.flatMap((m) => m.lots.filter((l) => Number(l.pris) > 0).map((l) => ({ lot_id: l.lot_id, emplacement_id: l.emplacement_id, quantite_kg: l.pris }))),
         });
@@ -194,8 +201,12 @@ onMounted(async () => {
     await chargerRef();
     recettes.value = await get('recettes');
     f.emplacement_id = emplacementsStockage.value.find((e) => e.code === 'VRAC')?.id ?? emplacementsStockage.value[0]?.id ?? null;
+    // Note 7 : lancée depuis le programme de fabrication
+    plan.value = Number(route.query.plan) || null;
+    if (Number(route.query.quantite) > 0) f.quantite_prevue_kg = Number(route.query.quantite);
     const r = recettes.value.find((x) => x.id === Number(route.query.recette));
     if (r) choisirRecette(r);
+    else if (route.query.article) { choisirSansRecette(); f.article_id = Number(route.query.article); }
     else if (!recettes.value.length) sansRecette.value = true;
 });
 </script>

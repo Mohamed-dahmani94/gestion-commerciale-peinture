@@ -33,7 +33,7 @@
                             <div class="font-mono text-xs text-slate-500 sm:hidden print:hidden">{{ l.lot.numero }}<span v-if="l.lot.dlu"> · DLU {{ fmt.date(l.lot.dlu) }}</span></div>
                             <div class="text-xs text-slate-500 sm:hidden print:hidden">{{ fmt.da(l.prix_unitaire_ttc) }}<span v-if="Number(l.remise_pct)"> −{{ Number(l.remise_pct) }}%</span></div></td>
                         <td class="hidden font-mono text-xs sm:table-cell print:table-cell">{{ l.lot.numero }}<div v-if="l.lot.dlu" class="text-slate-500">DLU {{ fmt.date(l.lot.dlu) }}</div></td>
-                        <td class="text-center">{{ l.quantite }}</td>
+                        <td class="text-center">{{ l.quantite }}<div v-if="texteColis(l.quantite, l.colisage)" class="text-xs whitespace-nowrap text-slate-500">{{ texteColis(l.quantite, l.colisage, langueDoc === 'ar') }}</div></td>
                         <td class="hidden sm:table-cell print:table-cell">{{ fmt.da(l.prix_unitaire_ttc) }}<span v-if="Number(l.remise_pct)" class="text-xs"> −{{ Number(l.remise_pct) }}%</span></td>
                         <td class="text-end whitespace-nowrap">{{ fmt.da(l.montant_ttc) }}</td>
                     </tr>
@@ -92,6 +92,7 @@ import StatutBadge from '../components/StatutBadge.vue';
 import EnteteSociete from '../components/EnteteSociete.vue';
 import PiedSociete from '../components/PiedSociete.vue';
 import { majSociete } from '../societe';
+import { texteColis } from '../colisage';
 
 const props = defineProps({ id: [String, Number] });
 const bl = ref(null);

@@ -56,6 +56,7 @@ class CommandeService
             $sousTarif = [];
             foreach ($data['lignes'] as $l) {
                 $format = Format::findOrFail($l['format_id']);
+                app(ColisageService::class)->verifierFormat(\App\Models\Article::findOrFail($l['article_id']), $format->id, 'Commande : ');
                 $poids = $format->estLibre() ? (float) ($l['poids_unitaire_kg'] ?? 0) : (float) $format->poids_kg;
                 if ($poids <= 0) {
                     throw new RegleMetier("Indiquez le poids pour le format {$format->libelle}.");

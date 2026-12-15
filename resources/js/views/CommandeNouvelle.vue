@@ -103,6 +103,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-sm">
                     <span v-if="stockDispo(l) !== null" class="badge" :class="stockDispo(l) < (l.quantite || 0) ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'">{{ t('Stock') }} : {{ stockDispo(l) }}</span>
+                    <span v-if="colis(l)" class="badge bg-brand-50 text-brand-700"><Icone nom="colisage" :size="14" /> {{ colis(l) }}</span>
                     <span class="flex-1"></span>
                     <template v-if="pu(l) !== null"><span class="text-slate-500">{{ fmt.da(pu(l)) }} × {{ l.quantite || 0 }} =</span> <b class="tabular text-slate-900">{{ fmt.da(montant(l)) }}</b></template>
                     <span v-else-if="l.article_id && l.format_id" class="text-red-700">{{ t('Pas de prix pour ce format.') }}</span>
@@ -132,7 +133,8 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { auth, get } from '../api';
-import { t } from '../i18n';
+import { i18n, t } from '../i18n';
+import { colisagePour, formatsPour, texteColis } from '../colisage';
 import { chargerCache, etat, operation, telecharger } from '../offline';
 import { donnees, prix } from '../terrain';
 import Message from '../components/Message.vue';
@@ -150,6 +152,8 @@ const clientsFiltres = computed(() => {
 });
 const clientChoisi = computed(() => donnees.value.clients.find((c) => c.id === f.client_id));
 const formatDe = (l) => donnees.value.formats.find((x) => x.id === l.format_id);
+// Note 8 : équivalence en colis (on vend toujours à l'unité)
+const colis = (l) => (l.article_id && l.format_id ? texteColis(l.quantite, colisagePour(articleDe(l)?.produit_id, l.format_id), i18n.locale === 'ar') : '');
 const estLibre = (l) => formatDe(l)?.poids_kg === null;
 // Note 10 : le prix du tarif pré-remplit la case « Prix unitaire », que l'on peut modifier.
 const tarif = (l) => (l.article_id && formatDe(l) && f.client_id) ? prix(f.client_id, l.article_id, formatDe(l), l.poids_unitaire_kg) : null;
@@ -196,7 +200,8 @@ function stockDispo(l) {
 const articleDe = (l) => donnees.value.articles.find((a) => a.id === l.article_id);
 function formatsLigne(l) {
     const negoce = articleDe(l)?.nature === 'negoce';
-    return donnees.value.formats.filter((x) => (x.code === 'U') === negoce || stockDe(l.article_id, x.id) > 0);
+    // Note 9 : seulement les formats prévus pour ce produit (tous s'il n'a pas de liste)
+    return formatsPour(articleDe(l)?.produit_id, donnees.value.formats).filter((x) => (x.code === 'U') === negoce || stockDe(l.article_id, x.id) > 0);
 }
 // À la sélection d'un article : si le format choisi n'a pas de stock, prendre celui qui en a le plus.
 function choisirArticle(l) {

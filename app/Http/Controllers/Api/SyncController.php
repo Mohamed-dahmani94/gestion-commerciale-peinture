@@ -42,6 +42,9 @@ class SyncController extends Controller
             'societe' => \App\Services\Societe::get(),
             'articles' => Article::with('produit:id,code,nom_fr,nom_ar', 'couleur:id,code,nom_fr,nom_ar,hex')->where('actif', true)->vendables()->get(),
             'formats' => Format::where('actif', true)->orderBy('ordre')->get(['id', 'code', 'libelle', 'poids_kg']),
+            // Notes 8 et 9 : formats prévus par produit et colisage, pour la saisie hors ligne
+            'colisages' => \App\Models\Colisage::where('actif', true)->get(['id', 'format_id', 'libelle', 'libelle_ar', 'unites']),
+            'produit_formats' => \App\Models\ProduitFormat::where('actif', true)->get(['produit_id', 'format_id', 'colisage_id']),
             'clients' => $clients,
         ];
 

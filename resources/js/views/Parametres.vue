@@ -12,16 +12,17 @@
 
 <script setup>
 import { onMounted, ref as vref } from 'vue';
-import { chargerRef, ref } from '../ref';
+import { chargerRef, emplacementLibelle, ref } from '../ref';
 import { get } from '../api';
-import { t } from '../i18n';
+import { articleLibelle, t } from '../i18n';
 import EditeurTable from '../components/EditeurTable.vue';
 import TarifsGrille from '../components/TarifsGrille.vue';
 
 const onglet = vref('clients');
 const onglets = [
     { k: 'clients', l: 'Clients' }, { k: 'tarifs', l: 'Tarifs' }, { k: 'articles', l: 'Articles' }, { k: 'produits', l: 'Produits' },
-    { k: 'couleurs', l: 'Couleurs' }, { k: 'formats', l: 'Formats' }, { k: 'composants', l: 'Emballages' },
+    { k: 'couleurs', l: 'Couleurs' }, { k: 'formats', l: 'Formats' }, { k: 'colisages', l: 'Colisages' }, { k: 'produitFormats', l: 'Formats par produit' },
+    { k: 'composants', l: 'Emballages' }, { k: 'emplacementsDefaut', l: 'Emplacements fixes' },
     { k: 'fournisseurs', l: 'Fournisseurs' }, { k: 'depots', l: 'Dépôts' }, { k: 'emplacements', l: 'Emplacements' },
     { k: 'comptes', l: 'Comptes de trésorerie' }, { k: 'categories', l: 'Catégories de dépenses' },
 ];
@@ -67,6 +68,33 @@ const config = {
         colonnes: [{ k: 'code', l: 'Code' }, { k: 'libelle', l: 'Libellé' }, { k: 'poids_kg', l: 'Poids (kg)', f: (r) => r.poids_kg ?? 'Libre' },
             { k: 'composants', l: 'Emballages', f: (r) => (r.composants || []).map((c) => c.nom).join(', ') }, { k: 'actif', l: 'Actif' }],
         champs: [{ k: 'code', l: 'Code', req: true }, { k: 'libelle', l: 'Libellé', req: true }, { k: 'poids_kg', l: 'Poids (kg)', type: 'number', step: '0.001' }, { k: 'ordre', l: 'Ordre', type: 'number' }, actif],
+    },
+    // Note 8 : colis d'un format (carton de 12 bidons de 1 kg…)
+    colisages: {
+        url: 'ref/colisages',
+        colonnes: [{ k: 'format', l: 'Format', f: (r) => r.format?.libelle }, { k: 'libelle', l: 'Colis' }, { k: 'libelle_ar', l: 'عربي' },
+            { k: 'unites', l: 'Unités par colis' }, { k: 'actif', l: 'Actif' }],
+        champs: [{ k: 'format_id', l: 'Format', req: true, options: opt(() => ref.formats, (x) => x.libelle) }, { k: 'libelle', l: 'Colis (ex. Carton)', req: true },
+            { k: 'libelle_ar', l: 'الاسم بالعربية' }, { k: 'unites', l: 'Unités par colis', type: 'number', req: true }, actif],
+        defauts: { actif: true, libelle: 'Carton' },
+    },
+    // Note 9 : formats prévus pour chaque produit (un produit sans ligne accepte tous les formats)
+    produitFormats: {
+        url: 'ref/produit-formats',
+        colonnes: [{ k: 'produit', l: 'Produit', f: (r) => r.produit?.nom_fr }, { k: 'format', l: 'Format', f: (r) => r.format?.libelle },
+            { k: 'colisage', l: 'Colisage', f: (r) => (r.colisage ? `${r.colisage.libelle} × ${r.colisage.unites}` : t('Celui du format')) }, { k: 'actif', l: 'Actif' }],
+        champs: [{ k: 'produit_id', l: 'Produit', req: true, options: opt(() => ref.produits, (x) => x.nom_fr) },
+            { k: 'format_id', l: 'Format', req: true, options: opt(() => ref.formats, (x) => x.libelle) },
+            { k: 'colisage_id', l: 'Colisage (facultatif)', options: opt(() => ref.colisages, (x) => `${ref.formats.find((f) => f.id === x.format_id)?.libelle ?? ''} : ${x.libelle} × ${x.unites}`) }, actif],
+    },
+    // Note 2 : emplacement fixe d'un article par dépôt (format vide : tous les formats)
+    emplacementsDefaut: {
+        url: 'ref/emplacements-defaut',
+        colonnes: [{ k: 'article', l: 'Article', f: (r) => articleLibelle(r.article) }, { k: 'format', l: 'Format', f: (r) => r.format?.libelle ?? t('Tous') },
+            { k: 'depot', l: 'Dépôt', f: (r) => r.depot?.code }, { k: 'emplacement', l: 'Emplacement', f: (r) => r.emplacement?.code }, { k: 'actif', l: 'Actif' }],
+        champs: [{ k: 'article_id', l: 'Article', req: true, options: opt(() => ref.articles, (x) => `${articleLibelle(x)} (${x.reference})`) },
+            { k: 'format_id', l: 'Format (vide : tous)', options: opt(() => ref.formats, (x) => x.libelle) },
+            { k: 'emplacement_id', l: 'Emplacement', req: true, options: opt(() => ref.emplacements.filter((e) => e.type === 'stockage'), (x) => emplacementLibelle(x)) }, actif],
     },
     composants: {
         url: 'ref/composants',

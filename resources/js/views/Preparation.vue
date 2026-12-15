@@ -16,6 +16,10 @@
                 <div class="flex-1">
                     <b>{{ articleLibelle(l.article) }}</b> · {{ l.format.libelle }}
                     <span v-if="!l.format.poids_kg">({{ fmt.n(l.poids_unitaire_kg) }} kg)</span>
+                    <div class="flex flex-wrap gap-x-3 text-xs text-slate-500">
+                        <span v-if="texteColis(l.quantite, l.colisage)"><Icone nom="colisage" :size="13" /> {{ texteColis(l.quantite, l.colisage, i18n.locale === 'ar') }}</span>
+                        <span v-if="empFixe(l)"><Icone nom="lieu" :size="13" /> {{ t('Emplacement fixe') }} : {{ empFixe(l) }}</span>
+                    </div>
                 </div>
                 <span class="badge" :class="servi(l) === l.quantite ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'">{{ servi(l) }} / {{ l.quantite }}</span>
             </div>
@@ -51,11 +55,16 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { get, post } from '../api';
-import { articleLibelle, fmt, t } from '../i18n';
+import { articleLibelle, fmt, i18n, t } from '../i18n';
+import { texteColis } from '../colisage';
+import { chargerRef, emplacementDefaut, emplacementLibelle, ref as refs } from '../ref';
 import Message from '../components/Message.vue';
 import ScanCamera from '../components/ScanCamera.vue';
 
 const props = defineProps({ id: [String, Number] });
+// Note 2 : où se trouve ce produit d'habitude
+const empFixe = (l) => emplacementLibelle(refs.emplacements.find((e) => e.id === emplacementDefaut(l.article_id, l.format_id)));
+chargerRef();
 const router = useRouter();
 const c = ref(null);
 const lignes = ref([]);

@@ -47,8 +47,8 @@
         <div v-if="f.article_id" class="card space-y-2">
             <h2 class="h2">2. {{ t('Bidons produits') }}</h2>
             <div v-for="(o, i) in f.sorties" :key="i" class="grid grid-cols-2 gap-2 md:grid-cols-5">
-                <select v-model="o.format_id" class="input" required>
-                    <option v-for="x in ref.formats" :key="x.id" :value="x.id">{{ x.libelle }}</option>
+                <select v-model="o.format_id" class="input" required @change="proposer(o)">
+                    <option v-for="x in formatsProduit" :key="x.id" :value="x.id">{{ x.libelle }}</option>
                 </select>
                 <input v-if="estLibre(o)" v-model.number="o.poids_unitaire_kg" type="number" step="0.001" min="0.001" class="input" :placeholder="t('Format libre : poids')" required />
                 <span v-else class="self-center text-sm text-slate-500">{{ fmt.n(poids(o)) }} kg</span>
@@ -75,7 +75,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref as vref } from 'vue';
 import { get, post } from '../api';
-import { chargerRef, emplacementLibelle, ref } from '../ref';
+import { chargerRef, emplacementDefaut, emplacementLibelle, ref } from '../ref';
+import { formatsPour } from '../colisage';
 import Message from '../components/Message.vue';
 import StatutBadge from '../components/StatutBadge.vue';
 
@@ -94,11 +95,25 @@ const totalPris = computed(() => vrac.value.reduce((s, x) => s + Number(x.pris |
 const totalProduit = computed(() => f.sorties.reduce((s, o) => s + poids(o) * Number(o.quantite || 0), 0));
 const perte = computed(() => Math.round((totalPris.value - totalProduit.value) * 1000) / 1000);
 
+// Note 9 : formats prévus pour ce produit ; note 2 : emplacement fixe proposé pour chaque format
+const formatsProduit = computed(() => formatsPour(ref.articles.find((a) => a.id === f.article_id)?.produit_id, ref.formats));
+function proposer(o) {
+    const e = emplacementDefaut(f.article_id, o.format_id);
+    if (e) o.emplacement_id = e;
+}
+
 function ajouterSortie() {
-    f.sorties.push({ format_id: ref.formats.find((x) => x.code === '25KG')?.id ?? ref.formats[0]?.id, quantite: null, poids_unitaire_kg: null, emplacement_id: f.sorties.at(-1)?.emplacement_id ?? emplacementsStockage.value[0]?.id });
+    const fs = formatsProduit.value;
+    const o = { format_id: fs.find((x) => x.code === '25KG')?.id ?? fs[0]?.id, quantite: null, poids_unitaire_kg: null, emplacement_id: f.sorties.at(-1)?.emplacement_id ?? emplacementsStockage.value[0]?.id };
+    proposer(o);
+    f.sorties.push(o);
 }
 
 async function chargerVrac() {
+    for (const o of f.sorties) {
+        if (!formatsProduit.value.some((x) => x.id === o.format_id)) o.format_id = formatsProduit.value[0]?.id ?? null;
+        proposer(o);
+    }
     const rows = await get('stock', { type: 'fournisseur', article_id: f.article_id });
     // FEFO : la DLU la plus proche en premier
     vrac.value = rows.filter((r) => r.type_emplacement === 'stockage')

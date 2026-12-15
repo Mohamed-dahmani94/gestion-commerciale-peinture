@@ -18,6 +18,7 @@ export const routes = [
     { path: '/receptions/nouvelle', name: 'reception-nouvelle', component: v('ReceptionNouvelle'), meta: { roles: ['ouvrier'] } },
     { path: '/receptions/:id', name: 'reception', component: v('ReceptionDetail'), props: true, meta: { roles: ['ouvrier'] } },
     { path: '/fabrications', name: 'fabrications', component: v('Fabrications'), meta: { roles: ['ouvrier'] } },
+    { path: '/fabrications/planning', name: 'planning-fabrication', component: v('PlanningFabrication'), meta: { roles: ['ouvrier'] } },
     { path: '/fabrications/nouvelle', name: 'fabrication-nouvelle', component: v('FabricationNouvelle'), meta: { roles: ['ouvrier'] } },
     { path: '/conditionnements', name: 'conditionnements', component: v('Conditionnements'), meta: { roles: ['ouvrier'] } },
     { path: '/conditionnements/nouveau', name: 'conditionnement-nouveau', component: v('ConditionnementNouveau'), meta: { roles: ['ouvrier'] } },

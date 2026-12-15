@@ -14,7 +14,10 @@ use Illuminate\Support\Facades\DB;
 
 class StockController extends Controller
 {
-    /** Stock détaillé : lot x emplacement (type=interne|fournisseur) ou emballages (type=composant). */
+    /**
+     * Stock détaillé lot x emplacement. type : matiere | vrac | fini | negoce (note 5), fournisseur | interne (anciens écrans)
+     * ou composant (emballages). Filtres : dépôt, emplacement, produit, couleur, format, statut, DLU (perime | jours), recherche.
+     */
     public function index(Request $request)
     {
         $type = $request->input('type', 'interne');
@@ -25,6 +28,8 @@ class StockController extends Controller
                 ->join('emplacements as e', 'e.id', '=', 'stocks.emplacement_id')
                 ->join('depots as d', 'd.id', '=', 'e.depot_id')
                 ->when($request->depot_id, fn ($q, $v) => $q->where('d.id', $v))
+                ->when($request->emplacement_id, fn ($q, $v) => $q->where('e.id', $v))
+                ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->where('c.nom', 'like', "%{$t}%")->orWhere('c.code', 'like', "%{$t}%")))
                 ->where('stocks.quantite', '!=', 0)
                 ->orderBy('c.nom')
                 ->get(['c.id as composant_id', 'c.code', 'c.nom', 'c.seuil_alerte', 'd.code as depot', 'e.code as emplacement', 'e.id as emplacement_id', 'stocks.quantite']);
@@ -38,14 +43,31 @@ class StockController extends Controller
             ->leftJoin('formats as f', 'f.id', '=', 'l.format_id')
             ->join('emplacements as e', 'e.id', '=', 'stocks.emplacement_id')
             ->join('depots as d', 'd.id', '=', 'e.depot_id')
-            ->when($type === Lot::FOURNISSEUR, fn ($q) => $q->whereIn('l.type', Lot::VRAC), fn ($q) => $q->where('l.type', $type))
+            // Note 5 : une page par type de stock
+            ->tap(match ($type) {
+                'matiere' => fn ($q) => $q->whereIn('l.type', Lot::VRAC)->where('a.nature', \App\Models\Article::MATIERE),
+                'vrac' => fn ($q) => $q->whereIn('l.type', Lot::VRAC)->where('a.nature', '!=', \App\Models\Article::MATIERE),
+                'fini' => fn ($q) => $q->where('l.type', Lot::INTERNE)->where('a.nature', '!=', \App\Models\Article::NEGOCE),
+                'negoce' => fn ($q) => $q->where('l.type', Lot::INTERNE)->where('a.nature', \App\Models\Article::NEGOCE),
+                Lot::FOURNISSEUR => fn ($q) => $q->whereIn('l.type', Lot::VRAC),
+                default => fn ($q) => $q->where('l.type', $type),
+            })
             ->where('stocks.quantite', '>', 0)
             ->when($request->article_id, fn ($q, $v) => $q->where('a.id', $v))
+            ->when($request->produit_id, fn ($q, $v) => $q->where('p.id', $v))
+            ->when($request->couleur_id, fn ($q, $v) => $q->where('co.id', $v))
+            ->when($request->format_id, fn ($q, $v) => $q->where('f.id', $v))
+            ->when($request->emplacement_id, fn ($q, $v) => $q->where('e.id', $v))
+            ->when($request->statut, fn ($q, $v) => $q->where('l.statut', $v))
+            ->when($request->type_emplacement, fn ($q, $v) => $q->where('e.type', $v))
+            ->when($request->dlu, fn ($q, $v) => $v === 'perime'
+                ? $q->whereNotNull('l.dlu')->where('l.dlu', '<', now()->toDateString())
+                : $q->whereNotNull('l.dlu')->where('l.dlu', '<=', now()->addDays((int) $v)->toDateString()))
             ->when($request->depot_id, fn ($q, $v) => $q->where('d.id', $v))
             ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->where('l.numero', 'like', "%{$t}%")->orWhere('p.nom_fr', 'like', "%{$t}%")->orWhere('co.nom_fr', 'like', "%{$t}%")->orWhere('l.numero_lot_fournisseur', 'like', "%{$t}%")))
             ->orderBy('p.nom_fr')->orderBy('co.nom_fr')->orderBy('f.ordre')->orderBy('l.dlu')
             ->get([
-                'l.id as lot_id', 'l.numero as lot', 'l.type as type_lot', 'l.numero_lot_fournisseur', 'l.statut', 'l.dlu', 'l.poids_unitaire_kg',
+                'l.id as lot_id', 'l.numero as lot', 'l.type as type_lot', 'l.numero_lot_fournisseur', 'l.statut', 'l.dlu', 'l.date_fabrication', 'l.poids_unitaire_kg',
                 'a.id as article_id', 'a.nature', 'p.nom_fr as produit', 'p.nom_ar as produit_ar', 'co.nom_fr as couleur', 'co.nom_ar as couleur_ar', 'co.hex',
                 'f.id as format_id', 'f.libelle as format', 'd.code as depot', 'e.id as emplacement_id', 'e.code as emplacement', 'e.type as type_emplacement',
                 'stocks.quantite',

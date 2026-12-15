@@ -31,7 +31,10 @@ class VenteController extends Controller
     {
         abort_unless(ClientController::visibles($request->user())->whereKey($commande->client_id)->exists(), 403);
 
-        return $commande->load('client', 'commercial:id,name', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.format', 'bonsLivraison:id,commande_id,numero,statut,date');
+        $commande->load('client', 'commercial:id,name', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.format', 'bonsLivraison:id,commande_id,numero,statut,date');
+        app(\App\Services\ColisageService::class)->decorer($commande->lignes);
+
+        return $commande;
     }
 
     public function creerCommande(Request $request, CommandeService $svc)
@@ -111,8 +114,10 @@ class VenteController extends Controller
     {
         $this->autoriserBl($request->user(), $bl);
 
-        return $bl->load('client', 'livreur:id,name', 'commande:id,numero', 'lignes.lot:id,numero,dlu', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.format')
-            ->makeVisible('signature_data')
+        $bl->load('client', 'livreur:id,name', 'commande:id,numero', 'lignes.lot:id,numero,dlu', 'lignes.article.produit', 'lignes.article.couleur', 'lignes.format');
+        app(\App\Services\ColisageService::class)->decorer($bl->lignes);
+
+        return $bl->makeVisible('signature_data')
             ->setAttribute('societe', \App\Services\Societe::get());
     }
 

@@ -95,6 +95,9 @@ Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(fu
         Route::get('fabrications/lots-matiere', [\App\Http\Controllers\Api\FabricationController::class, 'lotsMatiere']);
         Route::get('fabrications/{fabrication}', [\App\Http\Controllers\Api\FabricationController::class, 'show']);
         Route::post('fabrications', [\App\Http\Controllers\Api\FabricationController::class, 'store']);
+        Route::get('plans-fabrication', [\App\Http\Controllers\Api\PlanFabricationController::class, 'index']);
+        Route::post('plans-fabrication', [\App\Http\Controllers\Api\PlanFabricationController::class, 'store']);
+        Route::put('plans-fabrication/{plan}', [\App\Http\Controllers\Api\PlanFabricationController::class, 'update']);
 
         Route::post('retours/{retour}/receptionner', [RetourController::class, 'receptionner']);
         Route::post('retour-lignes/{ligne}/decision', [RetourController::class, 'decider']);

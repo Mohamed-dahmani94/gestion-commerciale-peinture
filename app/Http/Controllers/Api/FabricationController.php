@@ -101,8 +101,21 @@ class FabricationController extends Controller
             'consommations.*.lot_id' => 'required|exists:lots,id',
             'consommations.*.emplacement_id' => 'required|exists:emplacements,id',
             'consommations.*.quantite_kg' => 'required|numeric|min:0',
+            'plan_id' => 'nullable|exists:plans_fabrication,id',
         ]);
 
-        return response()->json($svc->fabriquer($d), 201);
+        // Note 7 : une fabrication lancée depuis le programme le marque « terminée »
+        $plan = ! empty($d['plan_id']) ? \App\Models\PlanFabrication::findOrFail($d['plan_id']) : null;
+        if ($plan && ($plan->statut === \App\Models\PlanFabrication::TERMINEE || $plan->statut === \App\Models\PlanFabrication::ANNULEE || $plan->article_id !== (int) $d['article_id'])) {
+            throw new RegleMetier('Cette fabrication programmée ne peut plus être lancée (déjà faite, annulée ou autre produit).');
+        }
+        $fabrication = DB::transaction(function () use ($svc, $d, $plan) {
+            $fabrication = $svc->fabriquer(collect($d)->except('plan_id')->all());
+            $plan?->update(['statut' => \App\Models\PlanFabrication::TERMINEE, 'fabrication_id' => $fabrication->id]);
+
+            return $fabrication;
+        });
+
+        return response()->json($fabrication, 201);
     }
 }

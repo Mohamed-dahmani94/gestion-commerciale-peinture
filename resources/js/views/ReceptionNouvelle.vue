@@ -32,7 +32,7 @@
                 <template v-if="l.type === 'vrac'">
                     <div class="md:col-span-2">
                         <label class="label">{{ t('Article') }}</label>
-                        <select v-model="l.article_id" class="input" required>
+                        <select v-model="l.article_id" class="input" required @change="proposer(l)">
                             <optgroup :label="t('Matières premières')"><option v-for="a in articlesDe('matiere')" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option></optgroup>
                             <optgroup :label="t('Produits finis')"><option v-for="a in articlesDe('fini')" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option></optgroup>
                         </select>
@@ -53,14 +53,14 @@
                 <template v-else-if="l.type === 'negoce'">
                     <div class="md:col-span-2">
                         <label class="label">{{ t('Article') }}</label>
-                        <select v-model="l.article_id" class="input" required>
+                        <select v-model="l.article_id" class="input" required @change="proposer(l)">
                             <optgroup :label="t('Négoce')"><option v-for="a in articlesDe('negoce')" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option></optgroup>
                             <optgroup :label="t('Produits finis')"><option v-for="a in articlesDe('fini')" :key="a.id" :value="a.id">{{ articleLibelle(a) }} ({{ a.reference }})</option></optgroup>
                         </select>
                     </div>
                     <div>
                         <label class="label">{{ t('Format') }}</label>
-                        <select v-model="l.format_id" class="input" required>
+                        <select v-model="l.format_id" class="input" required @change="proposer(l)">
                             <option v-for="x in ref.formats" :key="x.id" :value="x.id">{{ x.libelle }}</option>
                         </select>
                     </div>
@@ -129,7 +129,7 @@ import { computed, onMounted, reactive, ref as vref } from 'vue';
 import { useRouter } from 'vue-router';
 import { post } from '../api';
 import { articleLibelle, fmt, fmtBrut, t } from '../i18n';
-import { chargerRef, emplacementLibelle, ref } from '../ref';
+import { chargerRef, emplacementDefaut, emplacementLibelle, ref } from '../ref';
 import Message from '../components/Message.vue';
 
 const router = useRouter();
@@ -153,6 +153,12 @@ const apercu = computed(() => f.lignes.filter((l) => l.quantite && (l.article_id
 }));
 const articlesDe = (nature) => ref.articles.filter((a) => (a.nature || 'fini') === nature);
 const emplacements = computed(() => ref.emplacements.filter((e) => e.depot_id === f.depot_id && e.type === 'stockage'));
+
+// Note 2 : emplacement fixe de l'article dans ce dépôt, proposé (on peut en choisir un autre)
+function proposer(l) {
+    const e = emplacementDefaut(l.article_id, l.type === 'negoce' ? l.format_id : null, f.depot_id);
+    if (e) l.emplacement_id = e;
+}
 
 function ajouter() {
     const prec = f.lignes.at(-1);

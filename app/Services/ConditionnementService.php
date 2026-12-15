@@ -67,6 +67,7 @@ class ConditionnementService
             $produit = 0.0;
             foreach ($data['sorties'] as $o) {
                 $format = Format::findOrFail($o['format_id']);
+                app(ColisageService::class)->verifierFormat(\App\Models\Article::findOrFail($articleId), $format->id, 'Conditionnement : ');
                 $poids = $format->estLibre() ? (float) ($o['poids_unitaire_kg'] ?? 0) : (float) $format->poids_kg;
                 if ($poids <= 0) {
                     throw new RegleMetier("Indiquez le poids du bidon pour le format {$format->libelle}.");

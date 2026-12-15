@@ -6,6 +6,7 @@
                 <p class="muted">{{ t('Transformer les matières premières en produit fini') }}</p>
             </div>
             <button v-if="aRole() && onglet === 'recettes'" class="btn-secondary" @click="editer(null)"><Icone nom="plus" :size="18" />{{ t('Nouvelle recette') }}</button>
+            <router-link to="/fabrications/planning" class="btn-secondary"><Icone nom="planning" :size="18" />{{ t('Programme') }}</router-link>
             <router-link to="/fabrications/nouvelle" class="btn-primary"><Icone nom="fabrication" :size="18" />{{ t('Nouvelle fabrication') }}</router-link>
         </div>
 
