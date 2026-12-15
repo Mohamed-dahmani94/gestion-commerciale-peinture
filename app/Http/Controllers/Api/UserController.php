@@ -38,8 +38,9 @@ class UserController extends Controller
             unset($data['password']);
         }
         $user->update($data);
-        if (isset($data['actif']) && ! $data['actif']) {
-            $user->tokens()->delete(); // téléphone perdu : déconnexion immédiate
+        // Compte désactivé (téléphone perdu) ou mot de passe changé : déconnexion de tous ses appareils
+        if ((isset($data['actif']) && ! $data['actif']) || isset($data['password'])) {
+            $user->tokens()->delete();
         }
         $this->reglages($user, $request);
         Journal::log('utilisateur.modifie', $user);
@@ -73,7 +74,7 @@ class UserController extends Controller
             'role' => [$creation ? 'required' : 'sometimes', Rule::in(User::ROLES)],
             'locale' => 'nullable|in:fr,ar',
             'actif' => 'boolean',
-            'password' => ($creation ? 'required' : 'nullable').'|string|min:6',
+            'password' => ($creation ? 'required' : 'nullable').'|string|min:8|max:100',
         ];
     }
 }

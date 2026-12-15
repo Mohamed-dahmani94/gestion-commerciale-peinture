@@ -26,7 +26,7 @@
                         <select v-model="e.role" class="input"><option v-for="(l, k) in roles" :key="k" :value="k">{{ t(l) }}</option></select></div>
                     <div><label class="label">{{ t('Téléphone') }}</label><input v-model="e.telephone" class="input" /></div>
                     <div><label class="label">{{ t('Langue') }}</label><select v-model="e.locale" class="input"><option value="fr">Français</option><option value="ar">العربية</option></select></div>
-                    <div><label class="label">{{ t('Mot de passe') }}</label><input v-model="e.password" type="password" class="input" :required="!e.id" minlength="6" :placeholder="e.id ? '(inchangé)' : ''" autocomplete="new-password" /></div>
+                    <div><label class="label">{{ t('Mot de passe') }}</label><input v-model="e.password" type="password" class="input" :required="!e.id" minlength="8" :placeholder="e.id ? '(inchangé)' : ''" autocomplete="new-password" /></div>
                 </div>
                 <label class="flex items-center gap-2 text-sm"><input v-model="e.actif" type="checkbox" /> {{ t('Actif') }} <span class="text-xs text-slate-500">(décocher = déconnecter le téléphone immédiatement)</span></label>
 

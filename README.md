@@ -29,10 +29,13 @@ php artisan serve
 ```
 
 Données de démonstration (comptes `admin`, `commercial`, `ouvrier`, `livreur`,
-mot de passe `demo1234`) : `php artisan db:seed --class=DemoSeeder`.
+mot de passe `DEMO_PASSWORD`, par défaut `demo1234`) : `php artisan db:seed --class=DemoSeeder`.
+Les comptes ne sont créés qu'une fois : relancer le seeder ne remet pas les mots de passe à zéro.
 
-Compte créé par le seeder : `admin` / valeur de `ADMIN_PASSWORD` dans `.env`
-(par défaut `changez-moi`, à changer immédiatement).
+Compte créé par le seeder : `admin` / valeur de `ADMIN_PASSWORD` dans `.env`.
+Sans `ADMIN_PASSWORD`, un mot de passe aléatoire est généré et affiché une seule fois
+dans la sortie du seeder (journal du déploiement) : changez-le à la première connexion.
+Les mots de passe font au moins 8 caractères ; en changer un déconnecte tous les appareils de ce compte.
 
 ## Tests
 

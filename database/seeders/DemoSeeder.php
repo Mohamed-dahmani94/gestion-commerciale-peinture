@@ -28,7 +28,8 @@ class DemoSeeder extends Seeder
     {
         $this->call(ReferentielSeeder::class);
 
-        $u = fn ($login, $nom, $role) => User::updateOrCreate(['username' => $login], ['name' => $nom, 'role' => $role, 'password' => env('DEMO_PASSWORD') ?: 'demo1234', 'locale' => 'fr', 'actif' => true]);
+        // Comptes créés une seule fois : un mot de passe changé depuis l'application n'est jamais remis à zéro.
+        $u = fn ($login, $nom, $role) => User::firstOrCreate(['username' => $login], ['name' => $nom, 'role' => $role, 'password' => env('DEMO_PASSWORD') ?: 'demo1234', 'locale' => 'fr', 'actif' => true]);
         $admin = $u('admin', 'Administrateur', User::ADMIN);
         $com = $u('commercial', 'Karim (commercial)', User::COMMERCIAL);
         $u('ouvrier', 'Sofiane (ouvrier)', User::OUVRIER);

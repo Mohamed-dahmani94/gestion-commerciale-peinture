@@ -129,6 +129,8 @@ function editer(r) {
     edition.value = r
         ? { id: r.id, nom: r.nom, article_id: r.article_id, quantite_base_kg: Number(r.quantite_base_kg), notes: r.notes, actif: r.actif, lignes: r.lignes.map((l) => ({ article_id: l.article_id, quantite_kg: Number(l.quantite_kg) })) }
         : { nom: '', article_id: null, quantite_base_kg: 100, notes: '', actif: true, lignes: [{ article_id: null, quantite_kg: null }] };
+    // Liste des articles relue à l'ouverture : les matières créées depuis apparaissent
+    chargerRef(true);
 }
 
 async function enregistrer() {
