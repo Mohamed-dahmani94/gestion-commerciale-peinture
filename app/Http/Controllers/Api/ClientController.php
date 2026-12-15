@@ -33,7 +33,7 @@ class ClientController extends Controller
     {
         $user = $request->user();
         $clients = self::visibles($user)->with('commercial:id,name', 'categorie:id,nom,nom_ar,couleur')
-            ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->where('nom', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%")->orWhere('telephone', 'like', "%{$t}%")))
+            ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->whereLike('nom', "%{$t}%")->orWhereLike('code', "%{$t}%")->orWhereLike('telephone', "%{$t}%")))
             ->where('actif', true)->orderBy('nom')->get();
 
         if ($user->droitCommercial('voit_credit')) {

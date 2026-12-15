@@ -31,6 +31,11 @@ php artisan serve
 Données de démonstration (comptes `admin`, `commercial`, `ouvrier`, `livreur`,
 mot de passe `DEMO_PASSWORD`, par défaut `demo1234`) : `php artisan db:seed --class=DemoSeeder`.
 Les comptes ne sont créés qu'une fois : relancer le seeder ne remet pas les mots de passe à zéro.
+La démo contient un exemple de chaque fonction : colisage (carton de 12) et formats prévus par produit,
+emplacements fixes, catégories de clients et de fournisseurs, programme de fabrication, lot proche de sa DLU
+(alertes) et retour client à réceptionner. Sur une base déjà en service, ces exemples s'ajoutent au prochain démarrage.
+
+Les messages d'erreur de saisie s'affichent dans la langue de l'écran (français ou arabe, dossier `lang/`).
 
 Compte créé par le seeder : `admin` / valeur de `ADMIN_PASSWORD` dans `.env`.
 Sans `ADMIN_PASSWORD`, un mot de passe aléatoire est généré et affiché une seule fois

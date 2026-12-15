@@ -22,7 +22,8 @@ export class ApiError extends Error {
 
 /** Appel de l'API. Lève ApiError (message lisible) ; status 0 = pas de réseau. */
 export async function api(method, url, body, opts = {}) {
-    const headers = { Accept: 'application/json' };
+    // Langue de l'écran : les messages d'erreur du serveur reviennent en français ou en arabe
+    const headers = { Accept: 'application/json', 'Accept-Language': localStorage.getItem('locale') || 'fr' };
     if (auth.token) headers.Authorization = `Bearer ${auth.token}`;
     let payload;
     if (body instanceof FormData) payload = body;

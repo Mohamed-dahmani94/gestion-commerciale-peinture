@@ -76,7 +76,7 @@ class FabricationController extends Controller
     {
         return Fabrication::with(['article' => fn ($q) => $q->with(self::ARTICLE), 'lot:id,numero,fabrication_id,statut', 'user:id,name', 'recette:id,nom'])
             ->when($request->article_id, fn ($q, $v) => $q->where('article_id', $v))
-            ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->where('numero', 'like', "%{$t}%")->orWhereHas('lot', fn ($l) => $l->where('numero', 'like', "%{$t}%"))))
+            ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->whereLike('numero', "%{$t}%")->orWhereHas('lot', fn ($l) => $l->whereLike('numero', "%{$t}%"))))
             ->latest('date')->latest('id')->paginate(50);
     }
 

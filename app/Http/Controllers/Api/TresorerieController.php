@@ -86,7 +86,7 @@ class TresorerieController extends Controller
             ->when($f['au'] ?? null, fn ($q, $v) => $q->where('date', '<=', $v.' 23:59:59'))
             ->when($f['fournisseur_id'] ?? null, fn ($q, $v) => $q->where('fournisseur_id', $v))
             ->when($f['categorie_id'] ?? null, fn ($q, $v) => $q->where('categorie_id', $v))
-            ->when($f['q'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w->where('numero', 'like', "%{$t}%")->orWhere('libelle', 'like', "%{$t}%")->orWhere('reference', 'like', "%{$t}%")));
+            ->when($f['q'] ?? null, fn ($q, $t) => $q->where(fn ($w) => $w->whereLike('numero', "%{$t}%")->orWhereLike('libelle', "%{$t}%")->orWhereLike('reference', "%{$t}%")));
     }
 
     /**

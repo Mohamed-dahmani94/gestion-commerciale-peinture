@@ -18,7 +18,7 @@ class LotController extends Controller
             ->when($request->type, fn ($q, $v) => $q->where('type', $v))
             ->when($request->statut, fn ($q, $v) => $q->where('statut', $v))
             ->when($request->article_id, fn ($q, $v) => $q->where('article_id', $v))
-            ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->where('numero', 'like', "%{$t}%")->orWhere('numero_lot_fournisseur', 'like', "%{$t}%")))
+            ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->whereLike('numero', "%{$t}%")->orWhereLike('numero_lot_fournisseur', "%{$t}%")))
             ->when($request->boolean('en_stock'), fn ($q) => $q->whereHas('stocks', fn ($s) => $s->where('quantite', '>', 0)))
             ->latest('id')->paginate(50);
     }
