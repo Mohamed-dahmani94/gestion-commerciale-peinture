@@ -76,6 +76,8 @@ class DemoSeeder extends Seeder
         if (! \App\Models\Recette::exists()) {
             $this->fabricationDemo($admin, $articles);
         }
+        // Exemples des écrans ajoutés depuis (chaque bloc une seule fois)
+        $this->complementsDemo($admin, $com, $vin, $gly, $articles);
         if (\App\Models\Lot::exists()) {
             return;
         }
@@ -157,6 +159,78 @@ class DemoSeeder extends Seeder
             ->map(fn ($x) => ['lot_id' => $x['lot_id'], 'emplacement_id' => $x['emplacement_id'], 'quantite_kg' => $x['propose']]))->values()->all();
         $svc->fabriquer(['article_id' => $articles[0]->id, 'recette_id' => $r1->id, 'date' => now()->subDays(2)->toDateString(), 'quantite_prevue_kg' => 400,
             'quantite_produite_kg' => 394, 'emplacement_id' => $vrac->id, 'notes' => 'Perte au nettoyage de la cuve', 'consommations' => $conso]);
+        auth()->logout();
+    }
+
+    /**
+     * Un exemple de chaque fonction ajoutée depuis la première démo, pour que les testeurs les voient sans rien paramétrer :
+     * colisage et formats prévus, emplacements fixes, catégories de clients, programme de fabrication,
+     * lot proche de sa DLU (alertes) et retour client à réceptionner.
+     */
+    private function complementsDemo(User $admin, User $com, Produit $vin, Produit $gly, array $articles): void
+    {
+        $format = fn ($code) => Format::where('code', $code)->value('id');
+
+        if (! \App\Models\Colisage::exists()) {
+            $carton = \App\Models\Colisage::create(['format_id' => $format('1KG'), 'libelle' => 'Carton de 12', 'libelle_ar' => 'كرتونة 12', 'unites' => 12]);
+            foreach ([$vin, $gly] as $p) {
+                foreach (['1KG', '15KG', '20KG', '25KG', 'LIBRE'] as $f) {
+                    \App\Models\ProduitFormat::firstOrCreate(['produit_id' => $p->id, 'format_id' => $format($f)], ['colisage_id' => $f === '1KG' ? $carton->id : null]);
+                }
+            }
+        }
+
+        if (! \App\Models\EmplacementDefaut::exists()) {
+            $vrac = Emplacement::where('code', 'VRAC')->first();
+            $a1 = Emplacement::where('code', 'A1')->first();
+            if ($vrac && $a1) {
+                \App\Models\EmplacementDefaut::create(['article_id' => $articles[0]->id, 'format_id' => null, 'depot_id' => $vrac->depot_id, 'emplacement_id' => $vrac->id]);
+                \App\Models\EmplacementDefaut::create(['article_id' => $articles[0]->id, 'format_id' => $format('25KG'), 'depot_id' => $a1->depot_id, 'emplacement_id' => $a1->id]);
+            }
+        }
+
+        if (! \App\Models\CategorieTiers::exists()) {
+            \App\Models\CategorieTiers::create(['type' => 'client', 'nom' => 'À relancer', 'nom_ar' => 'للتذكير', 'couleur' => '#dc2626', 'ordre' => 1,
+                'regles' => [['critere' => 'solde', 'operateur' => '>', 'valeur' => 0], ['critere' => 'jours_sans_reglement', 'operateur' => '>=', 'valeur' => 10]]]);
+            \App\Models\CategorieTiers::create(['type' => 'client', 'nom' => 'Gros client', 'nom_ar' => 'زبون كبير', 'couleur' => '#16a34a', 'ordre' => 2,
+                'regles' => [['critere' => 'ca_12m', 'operateur' => '>=', 'valeur' => 370000]]]);
+            \App\Models\CategorieTiers::create(['type' => 'fournisseur', 'nom' => 'Fournisseur principal', 'nom_ar' => 'مورد رئيسي', 'couleur' => '#2563eb', 'ordre' => 1,
+                'regles' => [['critere' => 'achats_12m', 'operateur' => '>=', 'valeur' => 100000]]]);
+            $classes = app(\App\Services\ClassificationService::class);
+            $classes->recalculer('client');
+            $classes->recalculer('fournisseur');
+        }
+
+        $recette = \App\Models\Recette::where('article_id', $articles[2]->id)->first();
+        if ($recette && ! \App\Models\PlanFabrication::exists()) {
+            \App\Models\PlanFabrication::create(['numero' => app(\App\Services\Numerotation::class)->document('PF'), 'article_id' => $articles[2]->id, 'recette_id' => $recette->id,
+                'date_prevue' => now()->addDays(2)->toDateString(), 'quantite_kg' => 300, 'statut' => \App\Models\PlanFabrication::PREVUE, 'user_id' => $admin->id,
+                'notes' => 'Exemple de démonstration']);
+        }
+
+        auth()->login($admin);
+        // Un lot de vrac qui arrive bientôt à sa DLU : visible dans les alertes
+        if (! \App\Models\Lot::where('numero_lot_fournisseur', 'DEMO-DLU-PROCHE')->exists()) {
+            $vrac = Emplacement::where('code', 'VRAC')->first();
+            $fourn = Fournisseur::where('code', 'F001')->first();
+            if ($vrac && $fourn) {
+                app(ReceptionService::class)->creer([
+                    'fournisseur_id' => $fourn->id, 'depot_id' => $vrac->depot_id, 'date' => now()->subDays(1)->toDateString(), 'reference_fournisseur' => 'BL-F-DEMO',
+                    'lignes' => [['type' => 'vrac', 'article_id' => $articles[5]->id, 'numero_lot_fournisseur' => 'DEMO-DLU-PROCHE', 'dlu' => now()->addDays(20)->toDateString(),
+                        'quantite' => 120, 'unite' => 'kg', 'prix_unitaire' => 300, 'emplacement_id' => $vrac->id]],
+                ]);
+            }
+        }
+        // Un retour déclaré par le commercial, que l'ouvrier peut réceptionner
+        if (! \App\Models\Retour::exists()) {
+            $ligne = \App\Models\BlLigne::whereHas('bonLivraison', fn ($q) => $q->where('statut', 'livre')->whereHas('client', fn ($c) => $c->where('commercial_id', $com->id)))
+                ->whereNotNull('lot_id')->latest('id')->first();
+            if ($ligne) {
+                app(\App\Services\RetourService::class)->declarer(['uuid' => (string) Str::uuid(), 'client_id' => $ligne->bonLivraison->client_id,
+                    'bon_livraison_id' => $ligne->bon_livraison_id, 'motif' => 'Bidon abîmé (exemple de démonstration)',
+                    'lignes' => [['lot_id' => $ligne->lot_id, 'quantite' => 1, 'bl_ligne_id' => $ligne->id]]], $com);
+            }
+        }
         auth()->logout();
     }
 }

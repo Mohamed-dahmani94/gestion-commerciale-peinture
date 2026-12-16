@@ -29,7 +29,7 @@ class StockController extends Controller
                 ->join('depots as d', 'd.id', '=', 'e.depot_id')
                 ->when($request->depot_id, fn ($q, $v) => $q->where('d.id', $v))
                 ->when($request->emplacement_id, fn ($q, $v) => $q->where('e.id', $v))
-                ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->where('c.nom', 'like', "%{$t}%")->orWhere('c.code', 'like', "%{$t}%")))
+                ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->whereLike('c.nom', "%{$t}%")->orWhereLike('c.code', "%{$t}%")))
                 ->where('stocks.quantite', '!=', 0)
                 ->orderBy('c.nom')
                 ->get(['c.id as composant_id', 'c.code', 'c.nom', 'c.seuil_alerte', 'd.code as depot', 'e.code as emplacement', 'e.id as emplacement_id', 'stocks.quantite']);
@@ -64,7 +64,7 @@ class StockController extends Controller
                 ? $q->whereNotNull('l.dlu')->where('l.dlu', '<', now()->toDateString())
                 : $q->whereNotNull('l.dlu')->where('l.dlu', '<=', now()->addDays((int) $v)->toDateString()))
             ->when($request->depot_id, fn ($q, $v) => $q->where('d.id', $v))
-            ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->where('l.numero', 'like', "%{$t}%")->orWhere('p.nom_fr', 'like', "%{$t}%")->orWhere('co.nom_fr', 'like', "%{$t}%")->orWhere('l.numero_lot_fournisseur', 'like', "%{$t}%")))
+            ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w->whereLike('l.numero', "%{$t}%")->orWhereLike('p.nom_fr', "%{$t}%")->orWhereLike('co.nom_fr', "%{$t}%")->orWhereLike('l.numero_lot_fournisseur', "%{$t}%")))
             ->orderBy('p.nom_fr')->orderBy('co.nom_fr')->orderBy('f.ordre')->orderBy('l.dlu')
             ->get([
                 'l.id as lot_id', 'l.numero as lot', 'l.type as type_lot', 'l.numero_lot_fournisseur', 'l.statut', 'l.dlu', 'l.date_fabrication', 'l.poids_unitaire_kg',
@@ -218,8 +218,8 @@ class StockController extends Controller
             ->when($request->du, fn ($q, $v) => $q->where('created_at', '>=', $v))
             ->when($request->au, fn ($q, $v) => $q->where('created_at', '<=', $v.' 23:59:59'))
             ->when($request->q, fn ($q, $t) => $q->where(fn ($w) => $w
-                ->whereHas('lot', fn ($l) => $l->where('numero', 'like', "%{$t}%")->orWhere('numero_lot_fournisseur', 'like', "%{$t}%"))
-                ->orWhereHas('composant', fn ($c) => $c->where('nom', 'like', "%{$t}%")->orWhere('code', 'like', "%{$t}%"))))
+                ->whereHas('lot', fn ($l) => $l->whereLike('numero', "%{$t}%")->orWhereLike('numero_lot_fournisseur', "%{$t}%"))
+                ->orWhereHas('composant', fn ($c) => $c->whereLike('nom', "%{$t}%")->orWhereLike('code', "%{$t}%"))))
             ->latest('id')->paginate(50);
 
         // Numéro du document d'origine (réception, conditionnement, BL, retour)

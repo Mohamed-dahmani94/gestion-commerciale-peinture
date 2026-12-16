@@ -18,6 +18,10 @@ use Illuminate\Support\Facades\Route;
  * 'role:x,y' laisse passer x, y et toujours l'admin.
  */
 
+// Identifiants numériques : une adresse comme /retours/abc donne « introuvable » (404) et non une erreur serveur
+Route::patterns(array_fill_keys(['bl', 'client', 'commande', 'conditionnement', 'fabrication', 'facture', 'format', 'fournisseur', 'id', 'ligne',
+    'lot', 'mouvement', 'plan', 'reception', 'recette', 'reglement', 'retour', 'user'], '[0-9]+'));
+
 Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 Route::middleware(['auth:sanctum', 'role:commercial,ouvrier,livreur'])->group(function () {

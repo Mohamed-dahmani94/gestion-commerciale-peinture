@@ -19,7 +19,7 @@ class FournisseurController extends Controller
         $q = $request->query('q');
 
         return Fournisseur::query()
-            ->when($q, fn ($w) => $w->where(fn ($x) => $x->where('raison_sociale', 'like', "%{$q}%")->orWhere('code', 'like', "%{$q}%")->orWhere('telephone', 'like', "%{$q}%")))
+            ->when($q, fn ($w) => $w->where(fn ($x) => $x->whereLike('raison_sociale', "%{$q}%")->orWhereLike('code', "%{$q}%")->orWhereLike('telephone', "%{$q}%")))
             ->with('categorie:id,nom,nom_ar,couleur')->withCount('receptions')->withMax('receptions', 'date')
             ->orderByDesc('actif')->orderBy('raison_sociale')->get()
             ->map(fn ($f) => $f->setAttribute('compte', $this->tresorerie->compteFournisseur($f)));

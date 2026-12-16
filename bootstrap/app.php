@@ -14,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => \App\Http\Middleware\ExigeRole::class]);
+        // Messages d'erreur dans la langue de l'écran (français ou arabe)
+        $middleware->api(prepend: [\App\Http\Middleware\LangueRequete::class]);
         // Derrière le proxy HTTPS de l'hébergeur (Render, Nginx...) : garder https dans les URL
         $middleware->trustProxies(at: '*');
     })
