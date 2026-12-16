@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { onMounted, ref } from 'vue';
 import { get } from '../api';
 import { fmt, i18n, t } from '../i18n';
@@ -75,6 +76,6 @@ async function charger() {
         majSociete(f.value.societe);
     } catch (e) { erreur.value = e.message; }
 }
-function imprimer() { window.print(); }
+function imprimer() { imprimerPage(f.value?.numero || 'facture'); }
 onMounted(charger);
 </script>
