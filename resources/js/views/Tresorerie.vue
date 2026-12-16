@@ -148,6 +148,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import { get, post } from '../api';
 import { fmt, nom, t } from '../i18n';
@@ -227,7 +228,7 @@ async function imprimerJournal() {
         const r = await toutCharger();
         liste.value = r.data; page.value = null; totaux.value = r.totaux;
         await nextTick();
-        window.print();
+        imprimerPage();
     } catch (e) { erreur.value = e.message; }
 }
 let minuteur;

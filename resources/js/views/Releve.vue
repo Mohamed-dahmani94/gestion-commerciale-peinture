@@ -80,6 +80,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { get } from '../api';
 import { fmt, i18n, t } from '../i18n';
@@ -124,6 +125,6 @@ function exporter() {
         [r.value.au ?? aujourdhui, '', t('Solde de clôture'), r.value.totaux.debit, r.value.totaux.credit, r.value.cloture]];
     telechargerCsv(`releve-${r.value.tiers.code}`, [t('Date'), t('Pièce'), t('Libellé'), colPlus.value, colMoins.value, t('Solde')], lignes);
 }
-const imprimer = () => window.print();
+const imprimer = () => imprimerPage();
 onMounted(charger);
 </script>

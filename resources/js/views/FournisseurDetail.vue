@@ -116,6 +116,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, onMounted, ref } from 'vue';
 import { get, post, put } from '../api';
 import { nom, t } from '../i18n';
@@ -154,6 +155,6 @@ async function annulerPaiement(p) {
     if (!confirm(`${t('Annuler ce paiement ?')} ${p.numero}`)) return;
     try { await post(`tresorerie/mouvements/${p.id}/annuler`); charger(); } catch (e) { alert(e.message); }
 }
-const imprimer = () => window.print();
+const imprimer = () => imprimerPage();
 onMounted(charger);
 </script>

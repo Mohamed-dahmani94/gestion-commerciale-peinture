@@ -84,6 +84,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, onMounted, ref } from 'vue';
 import { aRole, api, auth, get, post } from '../api';
 import { fmt, i18n, t } from '../i18n';
@@ -135,7 +136,7 @@ async function charger() {
 }
 onMounted(charger);
 
-function imprimer() { window.print(); }
+function imprimer() { imprimerPage(); }
 
 async function confirmer() {
     envoi.value = true;

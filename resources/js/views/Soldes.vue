@@ -99,6 +99,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, onMounted, ref } from 'vue';
 import { get } from '../api';
 import { fmt, fmtBrut, t } from '../i18n';
@@ -140,7 +141,7 @@ function exporter() {
     const rows = lignes.value.map((l) => [l.code, l.nom, ...(p ? [l.periode.ouverture] : []), plus(l), moins(l), l.solde, ...(cli ? [l.plafond] : []), dernierPaiement(l) || '']);
     telechargerCsv(`soldes-${onglet.value}${p ? `-${du.value || 'debut'}-${au.value || 'fin'}` : ''}`, entetes, rows);
 }
-const imprimer = () => window.print();
+const imprimer = () => imprimerPage();
 async function charger() { d.value = await get('soldes', { du: du.value || undefined, au: au.value || undefined }); }
 onMounted(charger);
 </script>

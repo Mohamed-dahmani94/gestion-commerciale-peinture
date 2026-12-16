@@ -124,6 +124,7 @@
 </template>
 
 <script setup>
+import { imprimer as imprimerPage } from '../impression';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { get } from '../api';
@@ -169,6 +170,6 @@ function exporter() {
     ];
     telechargerCsv(`rapport-tresorerie-${x.periode.du}-${x.periode.au}`, [t('RAPPORT DE TRÉSORERIE')], lignes);
 }
-const imprimer = () => window.print();
+const imprimer = () => imprimerPage();
 onMounted(charger);
 </script>
