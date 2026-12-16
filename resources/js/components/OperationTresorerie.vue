@@ -18,6 +18,14 @@
             </select>
         </div>
 
+        <div v-if="f.type === 'paiement_fournisseur' && receptions.length">
+            <label class="label">{{ t('Réception payée') }} <span class="text-slate-400">({{ t('facultatif') }})</span></label>
+            <select v-model="f.reception_id" class="input" @change="choisirReception">
+                <option :value="null">{{ t('Paiement sur le compte, sans réception précise') }}</option>
+                <option v-for="r in receptions" :key="r.id" :value="r.id">{{ r.numero }} · {{ fmtBrut.date(r.date) }} — {{ t('reste') }} {{ fmtBrut.da0(r.reste) }}</option>
+            </select>
+        </div>
+
         <div v-if="f.type === 'virement'" class="grid grid-cols-2 gap-3">
             <div>
                 <label class="label">{{ t('De') }}</label>
@@ -88,6 +96,8 @@ const props = defineProps({
     type: { type: String, default: 'depense' },
     fournisseurFixe: { type: Number, default: null },
     montant: { type: Number, default: null },
+    receptions: { type: Array, default: () => [] },
+    reception: { type: Number, default: null },
 });
 const emit = defineEmits(['fait']);
 
@@ -107,8 +117,12 @@ const nomCompte = (c) => nom({ nom_fr: c.nom, nom_ar: c.nom_ar });
 const f = reactive({
     type: props.fournisseurFixe ? 'paiement_fournisseur' : props.type,
     compte_id: null, de: null, vers: null, categorie_id: null,
-    fournisseur_id: props.fournisseurFixe, montant: props.montant, date: aujourdhui(), reference: '', libelle: '',
+    fournisseur_id: props.fournisseurFixe, reception_id: props.reception, montant: props.montant, date: aujourdhui(), reference: '', libelle: '',
 });
+function choisirReception() {
+    const r = props.receptions.find((x) => x.id === f.reception_id);
+    if (r) f.montant = Number(r.reste);
+}
 const sortie = computed(() => ['depense', 'paiement_fournisseur', 'retrait'].includes(f.type));
 const categoriesDuType = computed(() => props.categories.filter((c) => c.actif && c.sens === (f.type === 'recette' ? 'entree' : 'sortie')));
 
@@ -132,7 +146,7 @@ async function enregistrer() {
         const commun = { montant: f.montant, date: f.date, reference: f.reference || null, libelle: f.libelle || null };
         const r = f.type === 'virement'
             ? await post('tresorerie/virements', { ...commun, de: f.de, vers: f.vers })
-            : await post('tresorerie/operations', { ...commun, type: f.type, compte_id: f.compte_id, categorie_id: f.categorie_id, fournisseur_id: f.fournisseur_id });
+            : await post('tresorerie/operations', { ...commun, type: f.type, compte_id: f.compte_id, categorie_id: f.categorie_id, fournisseur_id: f.fournisseur_id, reception_id: f.type === 'paiement_fournisseur' ? f.reception_id : null });
         emit('fait', r);
     } catch (e) {
         erreur.value = e.message;

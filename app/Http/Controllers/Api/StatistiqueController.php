@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Tableau de bord chiffré. Ventes = BL non annulés (même règle que le solde client).
+ * Tableau de bord chiffré. Ventes = BL livrés (même règle que le solde client).
  * Le commercial ne voit que ses clients, sauf s'il a le droit « voit_tous_clients ».
  */
 class StatistiqueController extends Controller
@@ -63,7 +63,7 @@ class StatistiqueController extends Controller
 
     private function bl(CarbonImmutable $du, CarbonImmutable $au, ?array $clients)
     {
-        return BonLivraison::query()->where('bons_livraison.statut', '!=', 'annule')
+        return BonLivraison::query()->where('bons_livraison.statut', 'livre')
             ->whereBetween('bons_livraison.date', [$du->toDateString(), $au->toDateString().' 23:59:59'])
             ->when($clients !== null, fn ($q) => $q->whereIn('bons_livraison.client_id', $clients));
     }
@@ -196,7 +196,7 @@ class StatistiqueController extends Controller
     private function creances(?array $clients): array
     {
         $filtre = fn ($q) => $clients !== null ? $q->whereIn('client_id', $clients) : $q;
-        $livre = $filtre(BonLivraison::where('statut', '!=', 'annule'))->groupBy('client_id')->selectRaw('client_id, SUM(total_ttc) as s')->pluck('s', 'client_id');
+        $livre = $filtre(BonLivraison::where('statut', 'livre'))->groupBy('client_id')->selectRaw('client_id, SUM(total_ttc) as s')->pluck('s', 'client_id');
         $regle = $filtre(Reglement::query())->groupBy('client_id')->selectRaw('client_id, SUM(montant) as s')->pluck('s', 'client_id');
         $avoirs = $filtre(Retour::whereIn('statut', ['recu', 'traite']))->groupBy('client_id')->selectRaw('client_id, SUM(montant_ttc) as s')->pluck('s', 'client_id');
 

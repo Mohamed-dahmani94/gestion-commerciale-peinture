@@ -16,6 +16,8 @@
                     <div class="text-lg font-semibold">{{ bl.numero }}</div>
                     <div class="text-sm">{{ d('Date', 'التاريخ') }} : {{ fmt.date(bl.date) }}</div>
                     <div v-if="bl.commande" class="text-xs">{{ d('Commande', 'طلبية') }} {{ bl.commande.numero }}</div>
+                    <div v-if="bl.facture" class="text-xs">{{ d('Facture', 'فاتورة') }}
+                        <router-link v-if="aRole()" :to="`/factures/${bl.facture.id}`" class="lien">{{ bl.facture.numero }}</router-link><span v-else>{{ bl.facture.numero }}</span></div>
                     <div class="no-print mt-1"><StatutBadge :statut="bl.statut" /></div>
                 </div>
             </div>
